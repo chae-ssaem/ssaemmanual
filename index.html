@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>선생님 공략집</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Press+Start+2P&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+ VOICE  : 장난스럽지만 따뜻한 선배의 공략 노트
+ IDEA   : 레트로 RPG 공략집 — 월드맵, 보스 정보, 대화창
+ PICTURE: 6스테이지가 길로 이어진 지도 + 선배 대사가 흐르는 대화창
+ COLOUR / TYPE: 하늘·잔디 파스텔 + 남보라 잉크 / Jua + Press Start 2P + Gothic A1
+ LAYOUT : 왼쪽 보스 카드, 오른쪽 지도·대화창 → 좁으면 위아래로
+*/
+:root{
+  color-scheme:light;
+  --ink:#3B3355;--sub:#6B5BA8;--paper:#FFFDF7;
+  --c-charm:#CDB9F5;--c-like:#F9C6D9;--c-warn:#FFD3C2;--c-tips:#BDE8D7;--c-memory:#BFE0F7;--c-cheer:#FFE9A8;
+  --px:4px solid var(--ink);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{background:#BFE6CF}
+body{
+  font:16px/1.55 'Gothic A1',system-ui,sans-serif;color:var(--ink);word-break:keep-all;overflow-x:clip;
+  background:linear-gradient(#D6ECF7 0%,#E6F3FA 70%,#CDEBD8 70%,#BFE6CF 100%) fixed;min-height:100vh;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px dashed var(--sub);outline-offset:3px}
+[hidden]{display:none!important}
+.jua{font-family:'Jua',sans-serif;font-weight:400}
+.pixel{font-family:'Press Start 2P',monospace;letter-spacing:.5px}
+.wrap{max-width:1180px;margin:0 auto;padding:32px clamp(16px,3.4vw,40px) 40px}
+.px{background:var(--paper);border:var(--px);box-shadow:6px 6px 0 var(--ink)}
+.pxbtn{min-height:52px;padding:0 20px;background:var(--paper);border:var(--px);box-shadow:4px 4px 0 var(--ink);font-family:'Jua',sans-serif;font-size:20px;transition:transform .08s,box-shadow .08s}
+.pxbtn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.pxbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.pxbtn.pink{background:var(--c-like)}
+.pxbtn.sm{min-height:44px;font-size:17px;padding:0 14px}
+.pxbtn:disabled{opacity:.55;cursor:default;transform:none}
+
+/* 구름 */
+.wrap{position:relative}
+.screen{position:relative;z-index:1}
+.cloud{position:absolute;z-index:0;height:22px;background:#fff;opacity:.95;pointer-events:none}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;height:22px}
+.cloud::before{width:50%;left:25%;top:-14px}
+.cloud::after{width:100%;left:0;top:0}
+
+/* 머리말 */
+.top{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.eyebrow{font-size:11px;color:var(--sub);margin-bottom:10px}
+h1{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(32px,4.4vw,44px);line-height:1.1}
+.lead{margin:8px 0 0;font-weight:600;font-size:17px}
+.chip{font-size:13px;padding:5px 12px;border:2px dashed var(--ink);background:var(--paper)}
+
+/* 홈 */
+.home{display:grid;grid-template-columns:330px minmax(0,1fr);gap:32px;align-items:start}
+.side{display:flex;flex-direction:column;gap:16px}
+.boss{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.tagdark{align-self:flex-start;font-size:10px;background:var(--ink);color:var(--c-cheer);padding:6px 8px}
+.bossrow{display:flex;gap:16px;align-items:center}
+.avatar{width:84px;height:84px;flex:none;background:var(--c-charm);border:var(--px);display:grid;place-items:center;font-size:44px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
+.photorow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.photoacts{display:flex;gap:8px;flex-wrap:wrap}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer;position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photopick{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:12px}
+.photopick img{width:104px;height:104px;border:3px solid var(--ink);display:block;object-fit:cover;background:#fff}
+
+.bname{font-size:32px;line-height:1.1}
+.bjob{font-size:14px;font-weight:600;color:var(--sub)}
+.binfo{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 6px;font-size:14px;line-height:1.45;margin:0}
+.binfo dt{font-weight:800}.binfo dd{margin:0;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{border:var(--px);padding:10px 14px}
+.stat b{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:32px;line-height:1.2}
+.stat span{font-size:13px;font-weight:600}
+
+.mapcol{display:flex;flex-direction:column;gap:30px}
+.map{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:36px;padding:4px 0 10px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{position:relative;z-index:1;background:none;border:0;padding:4px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.node:nth-child(2){grid-area:1/1}.node:nth-child(3){grid-area:1/2;margin-top:46px}.node:nth-child(4){grid-area:1/3}
+.node:nth-child(5){grid-area:2/3}.node:nth-child(6){grid-area:2/2;margin-top:46px}.node:nth-child(7){grid-area:2/1}
+.badge{width:84px;height:84px;border:var(--px);box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center;transition:transform .12s}
+.badge svg{width:38px;height:38px}
+.node:hover .badge{transform:translateY(-4px)}
+.ntext{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--paper);padding:6px 10px 8px;margin-top:4px}
+.node .lv{font-size:9px}
+.node .nm{font-size:19px;line-height:1.25;text-wrap:balance}
+.cnt{font-size:12px;font-weight:600;background:var(--paper);border:2px solid var(--ink);padding:1px 8px}
+
+.dialog{position:relative;padding:24px 26px 14px;min-height:128px;cursor:pointer;text-align:left;width:100%;display:block}
+.speaker{position:absolute;left:18px;top:-20px;border:var(--px);padding:2px 12px;font-family:'Jua',sans-serif;font-size:17px;background:var(--c-charm);max-width:calc(100% - 36px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtext{display:block;margin:0;font-size:18px;line-height:1.6;font-weight:600;min-height:58px;white-space:pre-line}
+.dnext{display:block;text-align:right;font-size:11px;color:var(--sub);margin-top:6px}
+.dnext.blink{animation:blink 1s steps(2) infinite}
+#homeDialog{min-height:0;padding:28px 26px 26px}
+#homeDialog .dtext{min-height:1.6em;padding-right:64px}
+#homeDialog .dnext{position:absolute;right:16px;bottom:12px;margin:0}
+@keyframes blink{50%{opacity:0}}
+.credit{margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.madeby{font-size:13px;color:var(--ink);opacity:.8}
+
+/* 스테이지 */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.shead{display:flex;align-items:center;gap:18px;margin-bottom:34px}
+.shead .badge{width:96px;height:96px;flex:none}
+.shead .badge svg{width:44px;height:44px}
+.shead h2{margin:4px 0 0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(30px,4.4vw,44px);line-height:1.1}
+.shead .lv{font-size:11px}
+.shead .cnt{margin-left:auto;font-size:14px;padding:4px 12px;flex:none}
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:44px 28px;align-items:start;padding-top:20px;margin-bottom:28px}
+.entry{margin:0;padding:26px 22px 18px;position:relative}
+.entry p{margin:0;font-size:17px;line-height:1.65;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+.seasons{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.seasons button{min-height:42px;padding:0 16px;border:3px solid var(--ink);background:var(--paper);font-family:'Jua',sans-serif;font-size:17px}
+.seasons button[aria-selected="true"]{background:var(--ink);color:var(--c-cheer)}
+.schip{position:absolute;right:16px;top:-15px;background:var(--ink);color:var(--c-cheer);font-size:12px;font-weight:800;padding:4px 10px;white-space:nowrap}
+.wseason{align-self:flex-start;font-size:14px;font-weight:800;background:var(--c-cheer);border:2px solid var(--ink);padding:3px 10px;margin-top:-4px}
+.pask{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(34px,5vw,60px);text-align:center}
+.pseasons{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;max-width:900px}
+.pseasons .pxbtn{min-height:88px;min-width:200px;font-size:clamp(22px,2.4vw,30px);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.pseasons small{font-family:'Gothic A1',sans-serif;font-size:15px;font-weight:800}
+.empty{padding:28px;text-align:center;font-size:17px;font-weight:600}
+.snav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+
+/* 제보 */
+.wcard{max-width:760px;margin:0 auto;padding:28px clamp(18px,4vw,36px) 30px;display:flex;flex-direction:column;gap:12px}
+.wcard h2{margin:0 0 6px;font-family:'Jua',sans-serif;font-weight:400;font-size:34px}
+.lbl{font-weight:800;font-size:16px;margin:10px 0 4px;display:block}
+.field{width:100%;border:3px solid var(--ink);background:#fff;padding:12px 14px;font-size:17px;border-radius:0}
+.wprog{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;font-weight:800;background:var(--paper);padding:10px 0;margin-top:6px}
+.wbar{flex:1;height:18px;border:3px solid var(--ink);background:#fff}
+.wbar i{display:block;height:100%;width:0;background:var(--c-tips);transition:width .2s}
+.quests{display:flex;flex-direction:column;gap:18px}
+.quest{border:3px solid var(--ink);background:#fff;padding:14px 16px 10px}
+.quest.missing{border-color:#C2416A;box-shadow:0 0 0 4px #F9C6D9}
+.qhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.qbadge{width:48px;height:48px;flex:none;border:3px solid var(--ink);display:grid;place-items:center;background:#fff;transition:background .15s}
+.qbadge svg{width:24px;height:24px}
+.quest .qbadge{background:var(--qc)}
+.qs{display:block;font-size:12px;font-weight:800;color:var(--sub)}
+.qq{display:block;font-weight:800;font-size:17px;line-height:1.35}
+.qdone{margin-left:auto;flex:none;font-size:13px;font-weight:800;background:var(--c-tips);border:2px solid var(--ink);padding:2px 8px;visibility:hidden}
+.quest.done .qdone{visibility:visible}
+.quest textarea.field{min-height:110px}
+textarea.field{resize:vertical;min-height:150px;line-height:1.6}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lbl small{font-weight:600;font-size:13px;color:var(--sub);margin-left:4px}
+.count{text-align:right;font-size:13px;font-weight:600;color:var(--sub)}
+.err{margin:0;min-height:22px;color:#C2416A;font-weight:800;font-size:15px}
+.wcard .pxbtn{align-self:stretch;min-height:60px;font-size:23px}
+.closed{max-width:620px;margin:40px auto;padding:30px;text-align:center;font-size:18px;font-weight:600}
+
+/* 저장 완료 */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(59,51,85,.45);display:grid;place-items:center;padding:20px}
+.savebox{max-width:440px;width:100%;padding:30px 26px;text-align:center;display:flex;flex-direction:column;gap:14px;animation:pop .25s ease-out}
+.savebox .pixel{font-size:16px;line-height:1.6}
+.savebox p{margin:0;font-size:17px;font-weight:600}
+.savebox .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+
+/* 발표 모드 */
+.present{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:clamp(16px,3vw,36px);background:var(--pbg,var(--c-charm));
+  background-image:linear-gradient(rgba(255,255,255,.22) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.22) 2px,transparent 2px);background-size:32px 32px}
+.ptop{display:flex;align-items:center;gap:14px}
+.ptop .pixel{font-size:clamp(10px,1.2vw,14px)}
+.pprog{margin-left:auto;font-size:clamp(14px,1.4vw,18px);font-weight:800}
+.pclose{width:48px;height:48px;font-size:22px;padding:0}
+.pbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3vh,34px);cursor:pointer;padding:24px 0}
+.pbody .badge{width:clamp(110px,14vw,170px);height:clamp(110px,14vw,170px);box-shadow:8px 8px 0 var(--ink);background:var(--paper)}
+.pbody .badge svg{width:46%;height:46%}
+.ptitle{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(44px,7vw,92px);line-height:1.05;text-align:center}
+.psub{font-size:clamp(16px,1.8vw,24px);font-weight:800}
+.pdialog{width:min(1100px,100%);display:flex;flex-direction:column;justify-content:center;min-height:clamp(190px,22vw,290px);padding:clamp(46px,5vw,66px) clamp(28px,4.4vw,60px) clamp(42px,4.6vw,60px);position:relative;box-shadow:10px 10px 0 var(--ink)}
+.pdialog .speaker{font-size:clamp(20px,2.4vw,32px);top:clamp(-26px,-2.2vw,-22px);padding:4px 18px}
+.pdialog .dtext{font-size:clamp(24px,3.4vw,46px);line-height:1.5;min-height:0;position:relative}
+.pdialog .dtext .ghost{visibility:hidden}
+.pdialog .dtext .typed{position:absolute;left:0;top:0;right:0}
+.pdialog .schip{font-size:clamp(12px,1.3vw,18px);top:clamp(-22px,-1.7vw,-15px);padding:5px 14px}
+.pdialog .dnext{font-size:clamp(11px,1.1vw,15px);position:absolute;right:clamp(16px,2vw,28px);bottom:clamp(10px,1.4vw,18px);margin:0}
+.pctrl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pmade{font-size:clamp(9px,1vw,12px);opacity:.7;text-align:center}
+/* 선생님 톱니 · 팝업 창 · 마법사 */
+.topr{display:flex;align-items:center;gap:12px}
+.gearbtn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;background:var(--paper);border:var(--px);box-shadow:4px 4px 0 var(--ink);font-family:'Jua',sans-serif;font-size:18px}
+.gearbtn svg{width:22px;height:22px}
+.modal{position:fixed;inset:0;z-index:25;background:rgba(59,51,85,.5);display:grid;place-items:center;padding:16px}
+.win{width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--paper);border:var(--px);box-shadow:8px 8px 0 var(--ink)}
+.winbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--c-cheer);padding:10px 12px 10px 16px;font-size:11px}
+.winbar button{width:36px;height:36px;border:2px solid var(--c-cheer);background:transparent;color:var(--c-cheer);font-size:18px;line-height:1}
+.wtabs{display:flex;border-bottom:4px solid var(--ink);overflow-x:auto}
+.wtabs button{flex:1 0 auto;min-height:50px;padding:0 14px;border:0;border-right:3px solid var(--ink);background:#EEE9F8;font-family:'Jua',sans-serif;font-size:18px;white-space:nowrap}
+.wtabs button:last-child{border-right:0}
+.wtabs button[aria-selected="true"]{background:var(--paper);box-shadow:inset 0 -6px 0 var(--c-like)}
+.winbar,.wtabs,.winfoot{flex:none}
+.winbody{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 20px 22px}
+.winfoot{border-top:3px solid var(--ink);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.winfoot code{flex:1;min-width:0;overflow-wrap:anywhere;background:#fff;border:2px solid var(--ink);padding:6px 8px;font-size:12px}
+.minibtn{min-height:40px;padding:0 14px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:14px}
+.minibtn.ok{background:var(--c-tips)}.minibtn.no{background:#EEE}.minibtn.main{background:var(--c-like)}
+.toggles{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.tg{display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer}
+.tg input{appearance:none;width:46px;height:26px;border:3px solid var(--ink);background:#fff;position:relative;cursor:pointer;margin:0}
+.tg input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--ink);transition:left .12s}
+.tg input:checked{background:var(--c-tips)}
+.tg input:checked::after{left:22px}
+.warnline{font-size:13px;font-weight:700;color:#C2416A}
+.filt{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.filt button{min-height:40px;padding:0 14px;border:3px solid var(--ink);background:#fff;font-family:'Jua',sans-serif;font-size:16px}
+.filt button[aria-selected="true"]{background:var(--ink);color:var(--c-cheer)}
+.acard{border:3px solid var(--ink);background:#fff;padding:12px 14px;margin-bottom:12px}
+.ameta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
+.ameta .stg{font-weight:800;border:2px solid var(--ink);padding:0 8px}
+.ameta .ssn{font-weight:800;background:var(--ink);color:var(--c-cheer);padding:1px 7px}
+.ameta .who{font-weight:800}
+.ameta .rn{color:var(--sub);font-weight:700}
+.ameta .tm{margin-left:auto;color:#8A8399}
+.atext{margin:0 0 8px;white-space:pre-line;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.aacts{display:flex;justify-content:flex-end;gap:8px}
+.aempty{text-align:center;padding:24px;color:#8A8399;font-weight:700}
+.amsg{min-height:22px;font-weight:800;color:#C2416A;margin:0 0 6px}
+.amsg.good{color:#2F8A64}
+.amsg:empty{min-height:0;margin:0}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.formgrid .full{grid-column:1/-1}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kinds label{border:3px solid var(--ink);background:#fff;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:600;line-height:1.4}
+.kinds label b{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:19px}
+.kinds input{margin-top:5px;accent-color:var(--sub)}
+.kinds label:has(input:checked){background:var(--c-charm);box-shadow:4px 4px 0 var(--ink)}
+.stgedit{border:3px solid var(--ink);background:#fff;padding:12px 14px;margin-bottom:12px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px}
+.stgedit .qbadge{grid-row:span 3}
+.stgedit .lbl{margin:2px 0}
+.stgedit .field{padding:8px 10px;font-size:15px}
+.savebar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:10px}
+.wiz{width:min(620px,100%)}
+.wizsteps{display:flex;gap:6px;justify-content:center;margin:2px 0 14px}
+.wizsteps i{width:34px;height:10px;border:2px solid var(--ink);background:#fff}
+.wizsteps i.on{background:var(--c-like)}
+.wizq{margin:0 0 6px;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(26px,4vw,34px);line-height:1.2}
+.wizsub{margin:0 0 14px;color:var(--sub);font-weight:700;font-size:15px}
+.wiznav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.wiznav .pxbtn{min-width:130px}
+.summary{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 10px;border:3px dashed var(--ink);background:#fff;padding:12px 14px;margin:0;font-size:15px}
+.summary dt{font-weight:800}.summary dd{margin:0}
+.ready{position:fixed;inset:0;z-index:24;display:grid;place-items:center;padding:20px;background:linear-gradient(#D6ECF7 0%,#E6F3FA 70%,#CDEBD8 70%,#BFE6CF 100%)}
+.ready .px{max-width:460px;padding:30px;text-align:center;font-size:18px;font-weight:700}
+@media (max-width:600px){.formgrid,.kinds{grid-template-columns:minmax(0,1fr)}.formgrid .full{grid-column:auto}.wtabs button{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (max-width:900px){
+  .home{grid-template-columns:minmax(0,1fr)}
+  .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .boss{grid-column:1/-1}.stats{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .wrap{padding-top:22px}
+  .side{display:flex}
+  .map{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .node:nth-child(n){margin-top:0}
+  .node:nth-child(2){grid-area:1/1}.node:nth-child(3){grid-area:1/2}
+  .node:nth-child(4){grid-area:2/2}.node:nth-child(5){grid-area:2/1}
+  .node:nth-child(6){grid-area:3/1}.node:nth-child(7){grid-area:3/2}
+  .two{grid-template-columns:minmax(0,1fr);gap:0}
+  .shead{flex-wrap:wrap}.shead .badge{width:72px;height:72px}.shead .cnt{margin-left:0}
+  .dtext{font-size:16px}
+  .node .nm{font-size:17px}
+}
+.codenote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;width:min(560px,calc(100% - 32px));padding:12px 44px 12px 16px;background:#FFE9A8;font-size:15px}
+.codenote button{position:absolute;right:8px;top:8px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--ink)}
+</style>
+</head>
+<body>
+<script type="application/json" id="boot"></script>
+
+<div class="wrap">
+  <div class="cloud" aria-hidden="true" style="left:44%;top:46px;width:120px"></div>
+  <div class="cloud" aria-hidden="true" style="left:76%;top:84px;width:90px"></div>
+
+  <!-- 홈: 월드맵 -->
+  <main id="home" class="screen">
+    <header class="top">
+      <div>
+        <div class="eyebrow pixel" id="eyebrow">PLAYER'S GUIDE</div>
+        <h1 id="bookTitle">선생님 공략집</h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <div class="topr">
+      </div>
+    </header>
+    <div class="seasons" id="homeSeasons" role="tablist" aria-label="시즌 고르기"></div>
+    <div class="home">
+      <aside class="side">
+        <section class="px boss" aria-label="보스 정보">
+          <div class="tagdark pixel">BOSS INFO</div>
+          <div class="bossrow">
+            <div class="avatar jua" id="avatar" aria-hidden="true"></div>
+            <div><div class="bname jua" id="bName"></div><div class="bjob" id="bJob"></div></div>
+          </div>
+          <dl class="binfo">
+            <dt data-for="bPlace">출몰 지역</dt><dd id="bPlace"></dd>
+            <dt data-for="bSkill">특기</dt><dd id="bSkill"></dd>
+            <dt data-for="bLine">보스 대사</dt><dd id="bLine"></dd>
+          </dl>
+        </section>
+        <div class="stats">
+          <div class="stat" style="background:var(--c-cheer)"><span>모인 공략</span><b id="sPosts">0</b></div>
+          <div class="stat" style="background:var(--c-tips)"><span>선배 플레이어</span><b id="sPlayers">0</b></div>
+        </div>
+        <button class="pxbtn pink" id="goWrite" type="button">공략 제보하기</button>
+        <button class="pxbtn" id="goPresent" type="button">발표 모드로 보기</button>
+      </aside>
+      <section class="mapcol">
+        <nav class="map" id="map" aria-label="스테이지 지도"><svg id="mapPath" aria-hidden="true"></svg></nav>
+        <button class="px dialog" id="homeDialog" type="button" aria-label="다른 선배 한마디 보기">
+          <span class="speaker" id="hdSpeaker"></span>
+          <span class="schip" id="hdSeason" hidden></span>
+          <span class="dtext" id="hdText"></span>
+          <span class="dnext pixel blink">NEXT ▼</span>
+        </button>
+      </section>
+    </div>
+    <footer class="credit">
+      <button class="gearbtn" type="button" id="gearBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#3B3355" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>설정</button>
+      <span class="madeby pixel">made by CHAESSAEM</span>
+    </footer>
+  </main>
+
+  <!-- 스테이지 -->
+  <main id="stage" class="screen" hidden>
+    <div class="bar">
+      <button class="pxbtn sm" type="button" data-home>← 지도로</button>
+      <button class="pxbtn sm" type="button" id="stagePresent">이 스테이지 발표하기</button>
+    </div>
+    <div class="shead">
+      <div class="badge" id="sBadge" aria-hidden="true"></div>
+      <div><div class="lv pixel" id="sLv"></div><h2 id="sTitle"></h2></div>
+      <span class="cnt" id="sCnt"></span>
+    </div>
+    <div class="seasons" id="stageSeasons" role="tablist" aria-label="시즌 고르기"></div>
+    <div class="entries" id="entries"></div>
+    <div class="snav">
+      <button class="pxbtn sm" type="button" id="prevStage"></button>
+      <button class="pxbtn sm" type="button" id="nextStage"></button>
+    </div>
+  </main>
+
+  <!-- 제보 -->
+  <main id="write" class="screen" hidden>
+    <div class="bar"><button class="pxbtn sm" type="button" data-home>← 지도로</button></div>
+    <form class="px wcard" id="wForm" novalidate>
+      <h2>공략 제보하기</h2>
+      <span class="wseason" id="wSeason"></span>
+      <div class="two">
+        <div>
+          <label class="lbl" for="rname">이름 <small>선생님만 봐요</small></label>
+          <input class="field" id="rname" maxlength="20" autocomplete="off" placeholder="예) 김하늘">
+        </div>
+        <div>
+          <label class="lbl" for="nick">닉네임 <small>후배들에게 보여요</small></label>
+          <input class="field" id="nick" maxlength="20" autocomplete="off" placeholder="예) 3반 맞춤법 장인">
+        </div>
+      </div>
+      <div class="wprog" aria-live="polite"><div class="wbar" aria-hidden="true"><i id="wBar"></i></div><span id="wProg">0 / 6 완료</span></div>
+      <div class="quests" id="quests"></div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="pxbtn pink" type="submit" id="submitBtn">공략 6개 저장하기</button>
+    </form>
+    <div class="px closed" id="closedBox" hidden>지금은 공략 제보 기간이 아니에요.</div>
+  </main>
+</div>
+
+<div class="overlay" id="saved" hidden>
+  <div class="px savebox" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
+    <div class="pixel" id="savedTitle">SAVE COMPLETE!</div>
+    <p>공략 6개가 저장됐어요.<br>선생님이 확인하면 공략집에 실려요.</p>
+    <div class="row">
+      <button class="pxbtn pink sm" type="button" id="savedHome" data-home>지도로</button>
+    </div>
+  </div>
+</div>
+
+<!-- 선생님 설정 팝업 (시트 주인에게만) -->
+<div class="modal" id="opt" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="optTitle">
+    <div class="winbar"><span class="pixel" id="optTitle">TEACHER OPTIONS</span><button type="button" id="optClose" aria-label="설정 닫기">✕</button></div>
+    <div class="wtabs" role="tablist">
+      <button type="button" role="tab" data-tab="posts" aria-selected="true">제보 관리</button>
+      <button type="button" role="tab" data-tab="info" aria-selected="false">기본 정보</button>
+      <button type="button" role="tab" data-tab="stages" aria-selected="false">스테이지</button>
+    </div>
+    <div class="winbody">
+      <section data-pane="posts">
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" id="oOpen"> 공략 제보 받기</label>
+          <label class="tg"><input type="checkbox" id="oNames"> 실명 보기</label>
+          <span class="warnline" id="nameWarn">칠판에 화면을 공유 중이면 실명 보기를 켜지 마세요</span>
+        </div>
+        <div class="filt" role="tablist" id="oFilt">
+          <button type="button" data-f="대기" aria-selected="true">대기 <span></span></button>
+          <button type="button" data-f="승인" aria-selected="false">승인 <span></span></button>
+          <button type="button" data-f="반려" aria-selected="false">반려 <span></span></button>
+        </div>
+        <p class="amsg" id="oMsg" role="status"></p>
+        <div class="savebar" id="bulkBar" style="margin:0 0 12px"><button class="minibtn main" type="button" id="oBulk">대기 글 모두 승인</button></div>
+        <div id="oList"></div>
+      </section>
+      <section data-pane="info" hidden>
+        <form id="infoForm" novalidate>
+          <div class="formgrid">
+            <div class="full"><span class="lbl">보스 사진 <small>없으면 호칭 첫 글자가 보여요</small></span>
+              <div class="photorow">
+                <div class="avatar jua" id="pCur" aria-hidden="true"></div>
+                <div class="photoacts">
+                  <label class="minibtn filebtn">사진 고르기<input type="file" id="pFile" accept="image/*"></label>
+                  <button class="minibtn no" type="button" id="pDel">사진 지우기</button>
+                </div>
+              </div>
+              <div class="photopick" id="pPick" hidden>
+                <img id="pOrig" alt="새 사진 미리보기">
+                <button class="pxbtn pink sm" type="button" id="pSave">이 사진으로 저장</button>
+              </div>
+              <p class="amsg" id="pMsg" role="status"></p>
+            </div>
+            <div class="full"><label class="lbl" for="iName">선생님 호칭 <small>공략집 제목이 돼요</small></label><input class="field" id="iName" maxlength="20" placeholder="예) 채쌤"></div>
+            <div class="full"><span class="lbl">공략집 종류</span>
+              <div class="kinds">
+                <label><input type="radio" name="iKind" value="subject" checked><span><b>교과 선생님</b>과목 수업 공략집</span></label>
+                <label><input type="radio" name="iKind" value="homeroom"><span><b>담임 선생님</b>우리 반 학교생활 공략집</span></label>
+              </div>
+            </div>
+            <div class="full" id="iSubjectBox"><label class="lbl" for="iSubject">과목</label><input class="field" id="iSubject" maxlength="20" placeholder="예) 국어"></div>
+            <div><label class="lbl" for="iJob">보스 직업</label><input class="field" id="iJob" maxlength="30" placeholder="예) 국어 선생님"></div>
+            <div><label class="lbl" for="iPlace">출몰 지역</label><input class="field" id="iPlace" maxlength="30" placeholder="예) 국어교과교실"></div>
+            <div><label class="lbl" for="iSkill">특기</label><input class="field" id="iSkill" maxlength="30" placeholder="예) 질문 받기"></div>
+            <div><label class="lbl" for="iLine">보스 대사</label><input class="field" id="iLine" maxlength="60" placeholder="예) 모르는 건 부끄러운 게 아니야!"></div>
+          </div>
+          <p class="amsg" id="iMsg" role="status"></p>
+          <div class="savebar"><button class="minibtn" type="button" id="reWizard">새 게임 마법사로 다시 설정</button><button class="pxbtn pink sm" type="submit">저장하기</button></div>
+        </form>
+      </section>
+      <section data-pane="stages" hidden>
+        <p class="wizsub" style="margin-top:0">이름·질문·예시를 바꾸면 학생 화면에 바로 반영돼요. 스테이지 수와 아이콘·색은 고정이에요.</p>
+        <form id="stgForm" novalidate>
+          <div id="stgList"></div>
+          <p class="amsg" id="sMsg" role="status"></p>
+          <div class="savebar"><button class="pxbtn pink sm" type="submit">저장하기</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="winfoot" id="optFoot"><span>학생용 주소</span><code id="oUrl"></code><button class="minibtn" type="button" id="oCopy">복사</button></div>
+  </div>
+</div>
+
+<!-- 첫 실행 마법사 -->
+<div class="modal" id="wiz" hidden>
+  <div class="win wiz" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+    <div class="winbar"><span class="pixel" id="wizTitle">NEW GAME</span><span class="pixel" id="wizStepLbl"></span></div>
+    <div class="winbody">
+      <div class="wizsteps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <section data-step="1">
+        <h2 class="wizq">선생님을 뭐라고 부를까요?</h2>
+        <p class="wizsub">공략집 제목이 돼요. 예) 채쌤 → 채쌤 공략집</p>
+        <label class="lbl" for="wName">선생님 호칭</label>
+        <input class="field" id="wName" maxlength="20" placeholder="예) 채쌤">
+      </section>
+      <section data-step="2" hidden>
+        <h2 class="wizq">어떤 공략집인가요?</h2>
+        <p class="wizsub" id="wKindHint"></p>
+        <div class="kinds">
+          <label><input type="radio" name="wKind" value="subject" checked><span><b>교과 선생님</b>과목 수업 공략집</span></label>
+          <label><input type="radio" name="wKind" value="homeroom"><span><b>담임 선생님</b>우리 반 학교생활 공략집</span></label>
+        </div>
+        <div id="wSubjectBox"><label class="lbl" for="wSubject">과목</label><input class="field" id="wSubject" maxlength="20" placeholder="예) 국어, 수학, 과학"></div>
+      </section>
+      <section data-step="3" hidden>
+        <h2 class="wizq">보스 카드를 꾸며요</h2>
+        <p class="wizsub">모두 선택이에요. 비워 두면 화면에서 빠져요.</p>
+        <div class="formgrid">
+          <div><label class="lbl" for="wJob">보스 직업</label><input class="field" id="wJob" maxlength="30"></div>
+          <div><label class="lbl" for="wPlace">출몰 지역</label><input class="field" id="wPlace" maxlength="30" placeholder="예) 3층 교과교실"></div>
+          <div><label class="lbl" for="wSkill">특기</label><input class="field" id="wSkill" maxlength="30" placeholder="예) 오리 소리 내기"></div>
+          <div><label class="lbl" for="wLine">보스 대사</label><input class="field" id="wLine" maxlength="60" placeholder="예) 모르는 건 부끄러운 게 아니야!"></div>
+        </div>
+      </section>
+      <section data-step="4" hidden>
+        <h2 class="wizq">준비 완료!</h2>
+        <p class="wizsub">이대로 시작할까요? 나중에 톱니 버튼에서 언제든 바꿀 수 있어요.</p>
+        <dl class="summary" id="wSum"></dl>
+        <label class="tg" style="margin-top:14px"><input type="checkbox" id="wOpen" checked> 지금부터 학생 공략 제보 받기</label>
+      </section>
+      <section data-step="5" hidden>
+        <h2 class="wizq">GAME START!</h2>
+        <p class="wizsub">아래 주소를 학생들에게 공유하세요. 학생 화면에는 톱니 버튼이 보이지 않아요.</p>
+        <div class="winfoot" style="border:3px solid var(--ink);background:#fff"><code id="wUrl"></code><button class="minibtn" type="button" id="wCopy">복사</button></div>
+      </section>
+      <p class="amsg" id="wMsg" role="alert"></p>
+      <div class="wiznav">
+        <button class="pxbtn sm" type="button" id="wPrev">◀ 이전</button>
+        <button class="pxbtn pink sm" type="button" id="wNext">다음 ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 아직 설정 전 (학생에게 보이는 화면) -->
+<div class="ready" id="notReady" hidden><div class="px">선생님이 공략집을 준비하고 있어요.<br>조금만 기다려 주세요!</div></div>
+
+<div class="present" id="present" hidden>
+  <div class="ptop">
+    <span class="pixel" id="pLabel"></span>
+    <span class="pprog" id="pProg"></span>
+    <button class="pxbtn pclose" type="button" id="pClose" aria-label="발표 모드 닫기">✕</button>
+  </div>
+  <div class="pbody" id="pBody"></div>
+  <div class="pctrl">
+    <button class="pxbtn" type="button" id="pPrev">◀ 이전</button>
+    <span class="pmade pixel">made by CHAESSAEM</span>
+    <button class="pxbtn" type="button" id="pNext">다음 ▶</button>
+  </div>
+</div>
+
+<script>
+{
+const ICON = {
+  charm:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/>',
+  like:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>',
+  warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  tips:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  memory:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 9 5 4h16l-2 5M9 4 7 9M15 4l-2 5"/>',
+  cheer:'<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/>'
+};
+// 스테이지 기본값 — 실제 문구는 시트 [스테이지]에서 받아 와서 덮어씀
+const STAGES = [
+  {id:'charm', title:'숨겨진 장점', q:'선생님의 장점이나 매력은?', ph:'예) 설명이 귀에 쏙쏙 들어와서 어려운 내용도 이해됨'},
+  {id:'like', title:'호감도 올리는 법', q:'이럴 때 선생님이 기뻐하세요', ph:'예) 수업 시작 전에 준비물 챙겨 놓고 기다리면 엄청 좋아하심'},
+  {id:'warn', title:'사용 시 주의사항', q:'이것만은 조심해!', ph:'예) 활동지에 이름 안 쓰면 주인 찾기 대작전이 열림'},
+  {id:'tips', title:'수업·시험 생존 팁', q:'수업과 시험에서 살아남는 꿀팁은?', ph:'예) 시험 전엔 수업 시간에 한 활동지만 다시 봐도 든든함'},
+  {id:'memory', title:'기억에 남는 수업', q:'가장 기억에 남는 수업은?', ph:'예) 모둠 활동에서 우리 모둠 의견이 진짜로 채택됐던 날'},
+  {id:'cheer', title:'선배의 응원 한마디', q:'후배들에게 한마디!', ph:'예) 처음엔 낯설어도 1년 뒤엔 너도 공략집 쓰고 있을 거야'}
+];
+
+const DEMO = {
+  settings:{teacherName:'채쌤',subject:'국어',job:'국어 선생님',place:'1학년 교실',skill:'오리 소리 내기',line:'OO이 방금 떠들었지? 벌점',open:true},
+  photo:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCADwAPADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7+ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAoopMg9CKAFoorG17xd4V8K2wufE/iTSdGhIyJNRvI7cH6byM0AbNFeSz/tO/AG3nMMnxW8NswOMx3BkH5qCP1rpvDfxe+F3jCZIPDPxB8NapO5wtvbahE0p/wCAZ3fpQB2lFGaKACikJIUkDJ9B3rzDwp488Xax8W9X0HUfDVxDaQiLfbb4fM0obWKvM4bbKJsZURliu3B74BqLd32PUKKKKBBRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFfPXxo/a38CfC29ufD2jRHxV4nhJSWytJgkFo3pPPghWH9xQzeoXrXmf7WX7T13o99efCr4b6k0F+gMWtazbPh7Ykc20LDpLg/O45QHaPmJK/DFYVKvLojWFO+rPfPE/wC2R8d/EVzIbHxBp/hu2bpBpFjGSB7yTB2J9xj6VzVj+018ftOuxcQfFPWJWBzsu4LadD9VaL/CvKKK5/ay7m3JHse5eJv2vPjt4n8OQ6O/iWz0VVXbNdaHafZri492kLMU/wC2e2vELuabUNQe/wBQnmvLuQ7nubqRppWPqXclj+dMopSm5bsailsLvb+8fzpjokhBkRXI5BYA4+lOoqSj1z4Y/tKfFf4W3MMOna/LrWjIQG0bWZGnh2+kchJeI+m0lfVTX6DfBb4/eCfjXokj6JK+n63bIHvdEu2HnwA8b1I4kjzwHX2BCnivydrR0DX9b8K+KLHxH4c1OfTNWsZPNtruA4aNu4x0ZSOGU8MCQRW0Kzjo9jKdJPY/aemLFEszyrGgkfAZwoBbHTJ79a8f/Z4+O+mfGz4fmeZIbHxPpoWLVtOQ/KrH7s0WeTE+DjupDKeRk+x11p31OZqwUUUUwCiiigAooooAKKKKACiiigAooooAKKZLLFBA808iRRIpZ3chVUAZJJPQV5jP+0J8MGDDRtV1DxDIOi6Fpdzeq30kSPy/x3UXKjFydoq56jRXiGs/tA6paaRdanpPwm8STW1pA9xK2p3dpYkoilm2p5kjk4BwCoyfSvZNL1G21fQ7PVbNt1tdwJcRMe6OoZT+RFJNPYqpSnTtzpq/ct14j+0/8Zz8H/g676TOi+J9ZZrLSVIz5TYzJcEdxGpBHYsyDvXtxOBX5QftH/FBvir+0Dq+sWtwZdF05jpWkgH5TDGxDyj/AK6Sbmz/AHdnpU1J8sbihHmZ5O7vJI0kssksjsXeSRizuxOSzE8kkkknuSTSUUVwHWFFFFABRRRQAUUUUAFFFFAHYfC/4j638KPilpnjfQt0klq3l3VoGwLy2YjzYT9QAVPZ1U9q/XPw14i0jxb4Q03xNoN2t3pmpWyXVtMv8aOMjI7HnBHYgivxcr7n/YN+Jj3Oj618J9TuCzWOdV0oMf8Alg7YniHssjK4H/TU+ldNCf2WYVo/aPtGig8V4rpf7RFlf+Krawm8E61FpV7rJ0Wz1eO4tpY5JPtDW6u0e8SKpdD0DYHJrobS3OdtLc9qooopjCiiigAooooAKKKKACiiigCG7tYL2xms7lA8M0bRyIejKwwR+RrxLQ/gF4k0/RLHRL/4u6sdOsYEtYE0zS7a2lMaKFXdJKJiW2gZIA57Cvc6KTSe5pTrTp35JWv2PmfVfCS+CfjKfDB1vXNV0vWdC+0K2sXhuWEsVx5c23gBQUuIsqoA+WvUvgNfzX37OvhVLk5nsbQ6XLnrvtZGtjn8Yqs/EP4aDx3qmiapbeJtR0C/0rz40uLKGGUyRTKokQiVGUcxxkHHBWtjwL4K07wD4SGg6bfahfI1zPdy3N/IryyyzSGSRjtVVGWY8KoA9KlRs7nRWxKq0YQlfmV/xOC/ag+IMnw5/Zn1/UrK4MOqaig0nT2HBWafKlx7onmP/wAAr8qFRY41jjGEUBVHoBwK+v8A9vnxmb/4ieF/AVvKDDplm+q3KqePOmJjiBHqEjkP/bSvkGuevK8rEUlZXCiiisDUKKK2Lzwnr1j4C0nxrd24h0fVry4sbJnUhrhoVVpJF/2AW2A9yrelNK4m7GPRW/N4L16D4V2XxEeJG0O81WbR0ZQd0c8UayZbttbc4HvGfUVS0Hw7rHijWZdN0SJZ7qKxub77Ngl51gj811T/AG9iuwHfbjqRRZhdbmbRVjStI1TxH4g0vRdBRLi/v7lLe2iLhROz5CoCe7HAHuRUDK6O0csckUiMUeORSrIwOCrA8ggggg9CCKLdQuJRRRSGFdv8HvHL/Df47eF/GXmFLazvljvMd7WX91Nn6I5b6oK4ikZFkjaJ/uuCrfQ8GnF2dxNXVj9rNU1GDS/D95q05Bhtbd7hznjailifyFfGHhS+07w/o3wnvvEks1vpsF5DqeoXKW8kwib7LNMpcRqxAM0qDOMZr6A+COsW/wAVv2PvDj6yzzDUdFbStR2SFXZ0Vrab5hyCSjHPvWY/7PV3YW8UPhz4qeJrVIkWOOPUba0vUVQMAZ8pHwAB/FXbNN2aPMrQlJxceh2uk/Gf4Taztj0/4jeGXlPAhk1COKTPpschv0ruQQyhlIIPIIr5r8U/AD4laxoN9pH/AAlXgrV47u3ktvP1DRZoJIg6ld4xLIpYZyOByO1fROlafFpOhWWlwEmK0gjt0J/uooUfoKqLb3RcHJ/ErFyiiiqLCiiigAooooAKKKKACiiigApD0pawfG/iBPCfw18QeKJCoXS9NuL47un7uJn/AJgUAflT8efFR8aftMeNtfWXzIG1SSzt2HTybfECY9j5Zb/gVed02NpXiV7hi0zjfIx6lzyx/MmnV58ndtnbFWVgopQpLKoBLOwRVUZLMegAHJJ9BzX1P8EP2Ptb8Tz23iX4q29zouh8SRaLuMd7ejqPNxzBGfT/AFhH9zrUjbscH+z5+z5q3xk8QrqeprcWHguzl23l8uUe8Ydbe3Pr2eQcIOBlsAfR/wC2X4Hs4/2YdFuNC06G0svC+pW6x29um1ILaRDb4UDooLRV9L6ZpWm6Jo1rpGj2NvYWFpGIbe1toxHHCg6KqjgAVQ8YeGNN8a+AdZ8I6ypNjqtpJZzEDJQOMBx7qcMPdRS5tRW6nyv4O8DQ+J/+CUd1p8cKtdtb3+uQHHIuILuSVSPcrEV+hrxP9kK1e9/a78NzwAslvaX10x7bPszIM/jIv519k/s/+HtQ0P8AZgX4feILfbqmizalo99HtOHbzZGV1yOVeOZHUjqHFeQ/sQfCbWvD9jqnxI8SaXc6fJd2qaXpcF3EYpTCrBppijAFQzIirnqEY9CM13JR4/4v+Hf/AArP9v3QvDunQGLTbnxJp2p6WoHC2810rbB7I4lT6KK9x/ag/Zkl8V3V38SfhvYhteIMmq6PCAP7SAH+uhHTzwByv/LQD+8Pm9M+Kfwsu/GP7Rnwk8Y2dnug0C9uZdSueAFhRFlhU85JMwwAP7zHtXswHAB5pOWzGkfjEQVZlZWVlJVlYFSpBwQQeQQeCDyDRX6N/Hb9lnw58U5bjxN4alg8P+L2G6S42H7NqBA4Fwq8h+3mr8394MOnwR428BeL/hz4jOh+NdButIuyT5TSjdDcD+9DKPlkH0OR3Ao32Gn3ObooIIOCMUUDP0F/YG8Q/bvgr4i8NSMWfStaaVBn7sdxErj/AMfWWvrOvgP/AIJ/6w8HxT8Z6Bu+S80q3vNvvDMyE/lOK+/K76bvFHJNWkwoooqyAooooAKKKKACiiigAooooAKKKKACvDv2vdaGjfsfeLVWQpLqCwaamD186dEYf98b69xr5N/b71cW3wN8N6Kpw19rySEeqwwSv/6EUqZOybHFXaR+fRIJLEgDqSe1emfAf4Y2XxZ+Mdh4W1i61Ow0qe0ubp7uyQKzmJVIVHdSpyW5xk16H+y/8MtB1eO6+JPi3w3deJYLXUk0jRNChiV1vL3y/NeWXeQgSNMcyHYDuJyQoP1zdav4hm+LfgKPWvBdzoUAnvraKZL6C6tyXsnZY/3ZBRv3RwNuMA89q4UrHVKXRFj4c/AD4WfC+4S+8NeHEl1VRj+1tSf7VdD/AHXbiP8A4AFr02ik3KO9ZN33LS7HC+JfGh8B+MZrzxVcTjwxf20SWNxDbNMbe9QsGtisal2aYMhj67mR0HJUHc8HeM/Dvj3wsniDwxetdWTSvA/mRNDJDKh2vHJG4DI6nqCO4PQivGv2utV1zRvhn4W1TRL24szb+I4pHuIG2tG4gm8k5/38Y98e1N/Y9tNS/wCFO67rt88jxavr01zbyOc+cEijieQHuGkRxnvtNauC9nzEJu9j6FzjrS8k7iSSe5prU4dKxNDk/HGoavoMOneKbJrifTdMld9XsYRlpbRkIaVR1ZoSFk2jkqJAMnArP8CfF/wf8Q/EOqaHoR1SC+0+NLkw6lZPatcW7/cuIg/LRtxgkA4ZSQAwpfjZbalefs4+ObXR45ZL2TRLpY44QS7/ALs7guOpK7hXzd+yXJrfiz45a746vdRuNStbTRRYSX8snmCSSWSIxRbu5WOHOOwK+oraME4OT6Gbb5rH2ZWbr2g6J4l0GbR/EWj2OrafKPntL6BZo299rAjPv1q95yZxmlZgYyfasS2u58J/Hv8AZox8UdB0f4I+CmBu9NuLu/tI74LFHsmjRXHnyYQfORhfyrwDx18KviJ8NJIB448J32kxXDbIbpik1vK2M7VljZl3Y52kg+gr9HtWj8VXv7Qar4XuNGtjZ+G1W6udShknEfn3bFAkcbJuJ+znq4AwODni54w8Iap4q+D3izwz4/v9E1SzvNOl8qSxsJLQwuqM6yEPLINyuqMpBGCDWt9rkJs+K/2J9Sax/a2s7YNgX+j3tsR648uUf+izX6ZV+VH7JN+1v+174DuHIBuGuIm999lN/UCv1XHSuyj8JhV+IKKKK1MwooooAKKKKACiiigAooooAKKKKACvhv8A4KD6iG1P4faOp5VNQu2H/fiMfzavuSvz0/b5uzJ8evDNjuyIPD5lx6GS5cf+0hWdX4GXT+JHqH7DOvWV38Cda8OpIBe6ZrUs00eeTHOiPG/0JSRfqld/431LWr/VNT8ULfi10bwHrdpIbGGJTJdFEie6mlcglUWC7cIi4ztZmJBAH58/Cz4oeJPhJ8QofFfhsxTEx/Z7ywnJEN7ATkxuRypBGVccqfUEg/Wcn7Rv7PXjS0utW1zV/Gng7UtQtRa6rZWcMuL6MKV2O0SyRyYViocbX2nGQAAONLW5vJdD6tuphChAYHHAPr71kvevv4NedfA/4h6T8Rfg3bzaZfzXkmjzNpE73MflzOIuIZXQklTJD5bn3LDtXdketYyVnY9DDwi43ZZvLPSvEOjz6Prum2mpWFwNs1peQrLFIM5G5WBB5AP1Fa9haWen6bBYafaQWlpbxiKG3t4xHHEgGAqqOAAOwrItQfMFbSMscTPIwVVGWYnAAHU0XM68FF3Rn+J5dXh8FaxN4fj8zV0sZ2sUwDunEbGMYPB+bHB4NP8AD0aQ+EtLjjmv5lFpFiTUSxuXygOZd/zeYc/MDyDkVbtru1vrGC+srmG5tZ0EkM8Dh45UIyGVhkMD6iphycDJJ7Dk0/I5/MXOOawzBZaXbm10yytbOEu0hitoViUsxyWwoAye571d0rWtK16xlu9Gv4b63jmktmmgO5DJG211DdGwwIJGRkEZ4NVb6M+YTSehtQSctSqLhw3Wr8VyXj29TWYQfSuV+Jvjy3+Gfwj1nxhMUa5tofLsYWP+vu3+WFP++sE/7Kse1JK51VlHluclrN7pt7P498a6f4t1K119b4aDoNnpWplWuLq1jEccZtlOJi1y8wKupATJOBlqf+1P8WLb4ffAu70GO7iHinxHavYWkEJyYo2XbcXHsiqWVSerMo9cfOlv+1t/wjXhaysPBPwp0Gx1y2s1tG8QanMLqeQ4+eQ7I0ZizFmIZ8ZbkGvn7xP4n8QeMvFV14k8U6vc6rqt0QZbq4IzgfdRQMBEHZVAA9Otbux5iTO1/ZzlFt+1h8PGQbVGrrGB6BoZFx+tfrWv3R9K/Ir4Dts/aj+HjZ/5j9sPzyP61+uq/dH0rqofCY1viFooorYyCiiigAooooAKKKKACiiigCrqGpWGlWX2zUryG0t96RebM4VdzuEQZPcsyqPcirXWvNfiz4E1vxbp1vPo99LcvC8cZ0a6dVs5Q0gDTtgBvMjDFx8xHyYADEMO18OaRcaF4ct9Mutb1HWZYgQb3UWRppMnPJVVGB0HGcdSTzVNK17iu72satfmx+3HdG4/asWHORb6BZp9MyXDf1r9J6/MT9s6Uyftf6ypP+r02wT/AMhs3/s1YVvgZrS+I8DFLTaUGuI6j1P4C/F2b4QfFFNUu/Nl8Pagq2msW8YLHygSUnRe7xEk47qXXqRX6WWZstV0y21TTLuC8srqJZ7e5gcPHLGwyrqw6gggg1+QNe9/s+ftKap8Ipl8M+IornVvBkshYQRfNPpjMcs8AP3oyeWi9clcHIYauVGpKGx+icFpsOSKuqMCsrw14n8PeMfDNt4h8LaxaatpdyMxXVq+5T6qe6sO6kAjuBWrn0rMJTc9Tj5fh1pVtey3XhjVdZ8KyzuZZo9FnVLeRz1Y20iPCGJ5JVFJ7k0yT4enU4zb+KPGnijXrQjD2M1xFaW8o9JFtY4i49VZiD3BrswKCKfMyOVEVpaWthYQ2NjbQ2trAgihggQRxxIBgKqjAUAdAKJ4kdCWp7SKg+br6Vla3ruk6DodzrevanaaZptqm+e7u5RHFEPdj/Lqe1IpPl1EmgijV5ZHWOJAWZnIUKAMkkngAAZz2r87f2kfjZH8UfHqaZ4euC/hTRmdLJxwL2YjbJdY/u4+SP8A2dzfx8b/AO0N+09dfEeC58F+BGubHwkx2Xd5Ipjn1Uf3dvWOD/ZPzP8AxYHyn5vzWiVhucp7gT3NNoJzRQSd/wDAs4/af+Hn/Yw2n/oRr9eB90fSvyM+Acfm/tTfDxMZ/wCJ9A35Bm/pX6X/AB2gmn/Zp8aeQ8iNFpE058typKxjzGGQQcEKQfYmuuhpFnNV+I7XUde0TSEL6rq9hYqOpurhIh/48RWJY/E74cap4ht9C0vx74avtTuSVhsrXU4ZZZCASQFViScAnHsa8IuPBGjD4i6b4X8BfDL4eefeaZPqv27WLThEjlij2qEjZmP79DywrtdO+EvjKfXdAvPEGv8AhDTrHStTh1JbLQtFkheV4wwVPNkmwAd5BwmcdMVw4TH1sUo1IUvcfVyX5GtWhCleLlr6HttFAGABRXqnKFFFFABRRRQAUUUUAFFFFABX5eftinP7Y/iUelpYD/yXU/1r9Q6/Lz9sQY/bH8THHW0sD/5LKP6VjX+E0pfEeFUUUVxnUFGTRXU+Cfhz40+ImoS2vhHQ5b1YSFnu5HENtAfR5W4Df7Iy3tTSb2Aj8E/EHxp8OddbV/BPiK80i5kI85IiHhuAO0sTZSQfUZHYivsb4JftZeM/iH4rh8Hal8NY9V1T7NJctd6JeLbjy48bmaKc7VyWUDEmCSBxXl3wj/ZRHiT4nTaF8RPEP2a2t0uwbbRJPnmkgNtkedInC4ulJATOMc4NfTPwD+EvhD4Wan410zSILiTWYdVNtPeXkokmazKLNaqpAACbJDnA+Z0cnoALlBxV5GfMm7I7n/hYccOV1DwR46snHVf7Ee5H/fVu0in86Y3xFSY7dP8ABXjq7c9FGgywf+PTmNR+ddpgZ6CjA9BWF12Ks+54d8X/AIn/ABQ8DfCPU/Guj/Dixt4LJoxKdY1FZpokdwhlMFvldqlgTmUcH2NfAHj34l+PPiXqqX3jfxDdaj5TFoLXAitrc/8ATOFflU/7Ry3vX6zaqulvoV6utxW8ulm3k+2R3Kho2h2nzA4PBXbuyD2r5Q179l74a6h+zn4RuNP0keG/F+tXdjHBd2xkkY/apgzRyQs+HEcDO2OCBCTkAGtqcedaEylyvU+G6K6nxD8OPGvhbw3a+ItY0GddEugGg1WAiW3cEkKWKkmPdjIDgdRXLVLTW5pcKKKKQHqH7N8Pn/tbfD6PGcatv/75glb+lfqZ4x0eTxB8N9e0CJQz6hptxZqCcAmSJkH/AKFX5i/sp2/2n9sfwMmM7J7qX/vmznNfqsOldlD4TmrfEfLi6F4h8U6B4f8A7Y+C/jmfVNM09bZpRqkGlKGaOMTLvS7VnQtEp5BB2g4qtd/BDxFrdg1vpXwg8NeG71pInh1nUvEDXd1aMkquJE2xuSw29A4z619WYA6CiuKjlNClblcrLW3M7d9loaTxU5b2+4AMCiiivTOYKKKKACiiigAooooAKKKKACvzC/bLjMf7YOuMf+WmnWDj/v0R/wCy1+ntfmh+23bmH9rS4k5/faJYyfk0y/8AstZVvgNKXxHztRRSO6xxtI+dqgscdeK4jqO++EXww1D4q/EJNEhlltNLtkFxqd9GOYIc4CpnjzHIIXPTDN/Dz+g+gaBo3hbw1aeH/D+nQ6fptomyG3hGAo7knqzE8ljyTya4X4EfDxPh18HLCxuYAmsaiF1DVG7+c6jEf0jTagHqGPevQrbUrK81C+sbacST2LpFcqAf3bugkVSehO1lOB0yM9a6ox5UbQjZXOV8R6RPYeLdP8Q6Zfy2H2u/toJp4gC9lduRbW97GDww/eJBNGeJIWHQxjPax3et6loGgfGHRtHe4vZtOS217RrPLvdQKxJaAH78sEhkZFPLo8ifeK4yvEWlTa14XvNOtboWl04WS2uSu4QzxussTkdwJEQkdwCKq+DPH1/oVrJoVrdeG7a4WWSb/hGfEN82m3lq8js7Q2821o7qDezeVIAPlKq3IOLtzKzOXER5ZcyPV9G1rSfEOhW+s6JqEF9YXAzHcQNlT2IPdWByCpwQQQQCKv8AU4HJPavKNb134Rrb6l4r1HX7/wCH/iKFS+qW1tdfYtQLIMkS2w3JcnH3X2SBhjaxBFcz4G8Q6DrngDf8Xfi7q9nrlkZIdZ8P3Opwab5bj5gu23SOSRWjaMjazBt2OuRXO8M76MlVdNj0HX7gfEHXJfh7oz+dpkcgXxLfxnMcMQIJsVYcGaXhXUf6uIsWwzIDwWv3l/4x8RW0xvZIZ9XOpW1rJEdv9j6TbTi2l+zjtdXLFQZuqRsQuNvzdDdfEf8A4RfwtFpWh6L4U8CaaYv+JbFr975N2sZPEq6ZDGZGJOWEZdXJ+9tJIGF4T02Q3MGpG1vbXT7HTl0rSotQXZdSxb/Nnu50/wCWck0u1tnVVQZCliq9EYqCshU06k9djozpunHRf7HNhbHTvIFr9jaMNEYQu0RlTwV2gDB7V8F/Hv4Rj4W+O4pdIRz4Z1YvJp5YljayLy9sSeu0EMhPJXjqpNffpZQyqWUFuFBPJ78etcD8avBC/ED4Ja3occQfUIojfaexHK3MILoB/vDch9nNTKPMrHdON0fnRRTUdZIkkUEK6hgD1GadXIYHu37HUBm/bH8NOBnybS/l+n+jlP8A2ev1Cr81v2HrM3X7Vvnhci10G8lJ9N0kCf8Asxr9Ka7aPwHLV+IKKKK1MwooooAKKKKACiiigAooooAKKKKACvkL9q79mvx98T/iJaeO/Ap0y9aLTI9Pn0y4n+zzMUklcOjsNhyJMYJXp1OePr2ilKKkrMabTuj8evEHwi+KvhWR18Q/DjxRZKhwZhp8k8X4SRB1P510XwC+Hc/jX45afb6pYTrpekAapfJcQsgcIw8qMhgPvSY/BGr9X5pYbe2knmkSKKNS7u7bVUAZJJ7ACvBPD15N4iu9S8d3QkD69Kstokmcw2EYK2qYPTcpaYj+9O3pWPsYx1OqjJzlZmtf39tpul3eqahJttrWF7md/REUsx/IGsLwHY3Vp4GtbrUk26nqbPqt8D1E9wfMK/8AAFKRj2jFQfEFftvhi18OgkHXNRttMfH/ADyZ/Mn/APIMUo/GusLbmLYAyc4HamdnUSoLyxstRs2tNRsra9t2yDDdQrKhz1+VgRU9FAziPEB8NeAvCa3esazrB0S2mjWz0SfUt9uZSwEccSSsMgHBCs/loBuwAuRR8LeIvDnjvW9Tv/DPiK/0LXIGWHUrawvLWZ3AVdkvKyoflZVEybWH3WPAAd8S/Cmt6jeaX4v8NWunalqmiPHMmlajD5kd0qXEU5WNsjZIfLxnowwOCBTNB0/xT4t+MF/8TfFOnW2hIALew06G3dJpVEHltLM8mGwdzAKUUtsjJ4Rcl3cwa97l5dDrNP0/w54XeTyZ7W1u7ljNPd3t0GurpjwXkmkbfIe2ScDoMAYq7/bOi/8AQa0z/wADIv8A4qsvRdEstQsviXq6eEdK8Ra5aXgXT4b6zW4LuLK3McWTghNxPGQBuY8cmuCh8Sa3/amh2158GvBNtHf6zJYT+bokiyxxJdRxMQm0gfJIDkt1ycbVJpN2B1lF2sdd47uIE8HQ+K7GWK5bQLyLVA8DiQGJDsuFBUnrBJLkewrsQwVwyMHAOVI6MOx/GsC60DRLT4u+M/D1lplpZaVcafYpLa20KxRnzFuUdtqgDJUAE9SAPQVB8Prq4ufhppMd6xa8s4m065J6mW2doGJ+piz+NM0hK+p8j3/7LHxQ17xt4q/4QbStM1DTLHWZ7eNJNRS3lRHCzx5RwBjZMmCDzii3/Y2/aDnlCSeFNKtgf459ZgwP++Nx/SvtfwVd/wBi/tAT2rMqW3iTSA6573Vm+Dj3aG4X8IfavaKPZRepw1JyhJxPlv8AZe/Zl8VfBzxpqfjDxfrWkz3d3p39nxWOm75VjVpUkZmkdVyf3ajAXHJ5r6koorVJJWRi227sKKKKYgooooAKKKKACiiigAooooAKKKKACiig8CgDzP4xal9r0ax+H9tKyz+ImeO7KEho9Pjwbls9twZIR7z57VkAKoCqiooGAqjAUdgB2FZFlqI8WeONc8cBt9pO40vSW7GzgZgZF9RLOZXB7osRrYrOTuz0cPDljfucrqn+m/F/w5ZdU0+wvdTcejN5dtGfyknrqq5XSv8ASvjD4muuos7DT7BfYt51ww/8iR/pXVVJsgooooGcn468c2ng3TbeOO2fUNZvpUgsNOhilkaZnlSLcwjVmCBpFycZJIUZJqn4R8eXOqeJ77wj4o0a60TxDaNuSGa1kgju4jGr7495OGAY5XcfukgkA7Z/Hfgy98RR22seHdan0bxLppSWwu0KmJ2SVJljmVlYMm5OuMjceoJU1fDHhLxFN43vfHnj7WJdQ1yYiK0tkkTyLKFYzGMBERS53y88gCQgZJJpamb5+fTY6B9BvYtWvb/RfFmu6Ib51muYbFoDHJIEWPfiSJyCVRAcHHyg4zkl/wDZ3iv/AKKh4u/O0/8AketiimU4JmXpeitp99e6hd6vqOrX94I0mvL9kLlIw2xAI0RQBvc9Mksck8YyvC/+h+MfGOjHhV1GLU4h/sXUClv/ACLFN+ddTXKyf6H8bbZ+i6poUkR93trhWH/jl0/5UBa1ifxfdnRItG8YoSp8P6rb30rDqLZybe5/DyZ3b/gAr6EHSvFr/T7XVtJutJvlDWt5C9rMD3SRSjfoxrsPg5rl5r/wT0G51N9+pWsLabfEnJNxbO1vKT9WiLfjVwZyYqOqkd1RRRVnIFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFcD8X9au9P+H39i6VcNb6r4guF0e0mT70PmAmaYY6GOFZpAfVV9a76vHfHMkl/8fLS2lwYdH0I3EQ/6a3c7RlvqEtWX6SH1pN2RdOPNJIhtLS1sNPt7CxgW3tLeJYYIV6RxqAqqPoABUx4FFIfumsj1Tl/CI83xB40vP+emumAH2htbeP8AmGrqa5fwN82n69MesviLUm/K4KfyQV1FAlsFFFFAzE8V+K9G8G+G5Na1q4WOIOsUUe9FeeRiFVE3soySeSSABkkgAms7wX8Q/Dvjc31tplzFHqNhJsurE3MUzoCqsrgxsQyEMPmHQ8HBrI+JfhTW9RvNL8X+GrbTtR1XRGjmj0rUYfMjulS4inKxtkbJD5eM9G4HBANM0DTvFXi34v33xN8VafbaGqgW9hpsNu6TSqIPLaWZ5MNg72AUopOyMnhFytTJylz2toejUUUUzUK5XxV/o/jDwVqQ426rLYsf9m4tZVA/77jjrqq5X4gnyfCVtqHew1fTrvPoFu4lb/x12oQnsdV1FL8Jr3+yfib4y8ISALFePD4ksv8AaEw8m4Uf7s0G8/8AXcUMuxin904rNiuP7J+MHgzWA2xLie40WdvVLiEyxg/9tbWMf8CqovUyxEbwZ7nRR1GaK0PNCiiigAooooAKKKKACiiigAooooAKKKKACvHviHC2kfGrRtYmbFprmnNpAc8BbmB2uIUz6vG91j3j969hr57+Ouo6d4i8Safp3k6jqGj+GvNvNcvNMb5tEndFFtcgjJM0QMkhRQSkbF2GMBlK1tTSk7TTOioPSua0PWtUjt5bbxMkLCCD7SmvWoUWF7AAD5uQSIXwcshO3qyMy/d2b3VtL0/Rn1a/1OztrBI/Ma7mmVYguM7t2cY+nXtWR6dzD8BjGiauueV8QaoD/wCBch/qK6iuL+HN9Je2/idpLC8sf+Kgup4oLyMxS+TMkU0bsh5Tesm4KcEAjIByK7SmxRd1oFFFFIoKOlFFABRRRQAVynxNGfg54lcdYrFpx7GMrIP/AEGurrlfiYwX4M+KQf49MnjHuXXYB+bChClszrJG3TOw7sT+tYeur52t+EbKM/6RP4lsTEO58svM/wD5DikrXuJYbK3lmupo4IYFLSSyuEVFXqzMeABjkmvKL3xA2ufE7wz4qis9Ql0nRrpNTtjbRs0kVgjbbnVHj+95b5WCNcFmjM8gUjimiKztBn12Puj6UtVrC+stT0u31DTbyC8tLiNZYbi3kEkcqEZDKw4II7irNanlhRRRQAUUUUAFFFFAH//Z', // 미리보기 전용 예시 사진 (실제 웹앱은 시트에 저장한 사진을 씀)
+  posts:[
+    {season:2026,stage:'charm',nick:'1반 앞자리 지킴이',text:'설명이 진짜 귀에 쏙쏙 들어옴. 문법이 이렇게 쉬운 거였나 싶음.'},
+    {season:2025,stage:'charm',nick:'5반 토의 사회자',text:'우리 의견을 대충 듣지 않으시고 끝까지 들어 주심.'},
+    {season:2026,stage:'charm',nick:'2반 품사 헌터',text:'활동지랑 게임을 직접 만드심. 그래서 수업이 안 지루함!'},
+    {season:2026,stage:'like',nick:'3반 맞춤법 장인',text:'질문하면 진짜 좋아하심. 모르는 거 그냥 넘기지 말고 손 들어! 그게 호감도 제일 빨리 올리는 방법임.'},
+    {season:2026,stage:'like',nick:'1반 앞자리 지킴이',text:'종 치기 전에 교과서랑 활동지 펴 놓고 있으면 수업 시작부터 기분 좋으심.'},
+    {season:2026,stage:'like',nick:'4반 띄어쓰기 수호자',text:'게임 수업 때 진심으로 참여하기. 반응 좋으면 엄청 뿌듯해하심.'},
+    {season:2025,stage:'warn',nick:'6반 지각 탈출러',text:'활동지에 이름 안 쓰면 주인 찾기 대작전이 열림. 이름부터 쓰자.'},
+    {season:2026,stage:'warn',nick:'3반 맞춤법 장인',text:'친구 말 끊고 끼어들기 금지. 토의 수업 때는 특히!'},
+    {season:2026,stage:'tips',nick:'2반 품사 헌터',text:'시험 전엔 수업 때 한 활동지만 다시 봐도 반은 먹고 들어감.'},
+    {season:2026,stage:'tips',nick:'4반 띄어쓰기 수호자',text:'게임으로 복습하는 날 대충 하지 마. 그게 그대로 시험에 나옴.'},
+    {season:2025,stage:'tips',nick:'5반 토의 사회자',text:'모르는 건 쉬는 시간에 바로 물어보기. 엄청 친절하게 알려 주심.'},
+    {season:2026,stage:'memory',nick:'2반 품사 헌터',text:'품사 게임으로 금고 문 열던 날! 우리 모둠이 제일 먼저 탈출해서 다 같이 소리 질렀음.'},
+    {season:2025,stage:'memory',nick:'5반 토의 사회자',text:'학교 문제 해결 토의 때 우리 모둠 의견이 진짜로 학교에 건의된 거. 뭔가 어른 된 기분이었음.'},
+    {season:2025,stage:'memory',nick:'6반 지각 탈출러',text:'소설 읽고 인물 마음 상상해서 편지 쓰던 수업. 은근 감동이었음.'},
+    {season:2026,stage:'cheer',nick:'1반 앞자리 지킴이',text:'처음엔 어려워 보여도 1년 뒤엔 너도 공략집 쓰고 있을 거야. 화이팅!'},
+    {season:2026,stage:'cheer',nick:'4반 띄어쓰기 수호자',text:'국어 시간 생각보다 훨씬 재밌다. 기대해도 됨!'}
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let BOOK = null;
+
+function readBoot(){
+  try{ const raw = $('boot').textContent.trim(); if(raw && raw.charAt(0) === '{') return JSON.parse(raw); }catch(e){}
+  return null;
+}
+function icon(id){ return '<svg viewBox="0 0 24 24" fill="none" stroke="#3B3355" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' + ICON[id] + '</svg>'; }
+function sTitle(s){
+  if(s.fromSheet || s.id !== 'tips') return s.title;
+  const sub = String(BOOK.settings.subject || '').trim();
+  return sub ? sub + ' ' + s.title : '학교생활 생존 팁';
+}
+let curSeason = 'all';
+function view(){ return curSeason === 'all' ? BOOK.posts : BOOK.posts.filter(p => p.season === curSeason); }
+function postsOf(id){ return view().filter(p => p.stage === id); }
+function seasonsOf(list){ return Array.from(new Set(list.map(p => p.season).filter(Boolean))).sort((a, b) => b - a); }
+function schoolYear(d){ return d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1; }
+function renderSeasonTabs(boxId, after){
+  const box = $(boxId), ss = seasonsOf(BOOK.posts);
+  box.innerHTML = '';
+  box.hidden = ss.length < 2;
+  if(box.hidden) return;
+  ['all'].concat(ss).forEach(v => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(v === curSeason));
+    b.textContent = v === 'all' ? '전체 시즌' : v + ' 시즌';
+    b.addEventListener('click', () => { curSeason = v; homePos = Infinity; after(); });
+    box.appendChild(b);
+  });
+}
+function stageIdx(id){ return STAGES.findIndex(s => s.id === id); }
+function store(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+
+/* 타자 효과 */
+let typer = null;
+function typeInto(el, text, done){
+  if(typer){ clearInterval(typer.t); typer = null; }
+  if(REDUCED){ el.textContent = text; if(done) done(); return; }
+  let i = 0; el.textContent = '';
+  const chars = Array.from(text);
+  typer = { el, text, t: setInterval(() => {
+    i += 1; el.textContent = chars.slice(0, i).join('');
+    if(i >= chars.length){ clearInterval(typer.t); typer = null; if(done) done(); }
+  }, 32) };
+}
+function finishTyping(){
+  if(!typer) return false;
+  clearInterval(typer.t); typer.el.textContent = typer.text; typer = null; return true;
+}
+
+/* 화면 전환 */
+function show(name){
+  document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== name; });
+  $('saved').hidden = true;
+  window.scrollTo(0, 0);
+  if(name === 'home') requestAnimationFrame(drawPath);
+}
+
+/* 홈 */
+function renderHome(){
+  const st = BOOK.settings;
+  const name = st.teacherName || '선생님';
+  const ss = seasonsOf(BOOK.posts);
+  document.title = name + ' 공략집';
+  $('bookTitle').textContent = name + ' 공략집';
+  $('eyebrow').textContent = "PLAYER'S GUIDE" + (ss.length > 1 ? ' · ' + ss.length + ' SEASONS' : ss.length ? ' · SEASON ' + ss[0] : '');
+  $('lead').textContent = '선배 플레이어들이 남긴 신규 플레이어 생존 가이드';
+  setAvatar($('avatar'), BOOK.photo, Array.from(name)[0] || '?');
+  $('bName').textContent = name;
+  const job = st.job || (st.subject ? st.subject + ' 선생님' : '담임 선생님');
+  $('bJob').textContent = job ? '직업 · ' + job : '';
+  [['bPlace', st.place], ['bSkill', st.skill], ['bLine', st.line ? '"' + st.line + '"' : '']].forEach(([id, v]) => {
+    $(id).textContent = v || '';
+    $(id).hidden = !v;
+    document.querySelector('[data-for="' + id + '"]').hidden = !v;
+  });
+  document.querySelector('.binfo').hidden = !(st.place || st.skill || st.line);
+  $('sPosts').textContent = view().length;
+  $('sPlayers').textContent = new Set(view().map(p => p.season + '|' + p.nick)).size;
+  renderSeasonTabs('homeSeasons', () => { renderHome(); requestAnimationFrame(drawPath); });
+  $('goWrite').hidden = !st.open;
+  $('gearBtn').hidden = !BOOK.isOwner;
+  $('goPresent').disabled = !BOOK.posts.length;
+
+  const map = $('map');
+  map.querySelectorAll('.node').forEach(n => n.remove());
+  STAGES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'node';
+    b.innerHTML = '<span class="badge" style="background:var(--c-' + s.id + ')">' + icon(s.id) + '</span>'
+      + '<span class="ntext"><span class="lv pixel">STAGE ' + (i + 1) + '</span><span class="nm jua"></span><span class="cnt"></span></span>';
+    b.querySelector('.nm').textContent = sTitle(s);
+    b.querySelector('.cnt').textContent = '공략 ' + postsOf(s.id).length + '개';
+    b.addEventListener('click', () => openStage(s.id));
+    map.appendChild(b);
+  });
+  nextHomeLine();
+}
+
+let homeOrder = [], homePos = 0;
+function nextHomeLine(){
+  const sp = $('hdSpeaker'), tx = $('hdText');
+  if(finishTyping()) return;
+  const list = view();
+  $('hdSeason').hidden = true;
+  if(!list.length){
+    sp.textContent = '안내 NPC'; sp.style.background = '';
+    typeInto(tx, BOOK.settings.open ? '아직 공략이 하나도 없어요. 첫 번째 공략을 남겨 줘!' : '아직 실린 공략이 없어요.');
+    return;
+  }
+  if(homePos >= homeOrder.length){
+    homeOrder = list.map((_, i) => i).sort(() => Math.random() - .5);
+    homePos = 0;
+  }
+  const p = list[homeOrder[homePos++]];
+  sp.textContent = p.nick;
+  if(p.season){ $('hdSeason').hidden = false; $('hdSeason').textContent = p.season + ' 시즌'; }
+  sp.style.background = 'var(--c-' + p.stage + ')';
+  typeInto(tx, p.text);
+}
+
+function drawPath(){
+  const map = $('map'), svg = $('mapPath');
+  if(map.offsetParent === null) return;
+  const m = map.getBoundingClientRect();
+  const pts = Array.from(map.querySelectorAll('.badge')).map(b => {
+    const r = b.getBoundingClientRect();
+    return (r.left - m.left + r.width / 2).toFixed(1) + ',' + (r.top - m.top + r.height / 2).toFixed(1);
+  });
+  svg.setAttribute('viewBox', '0 0 ' + m.width + ' ' + m.height);
+  svg.innerHTML = '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#3B3355" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>';
+}
+
+/* 스테이지 */
+let curStage = 'charm';
+function openStage(id, keepScroll){
+  curStage = id;
+  const i = stageIdx(id), s = STAGES[i], list = postsOf(id);
+  $('sBadge').style.background = 'var(--c-' + id + ')';
+  $('sBadge').innerHTML = icon(id);
+  $('sLv').textContent = 'STAGE ' + (i + 1);
+  $('sTitle').textContent = sTitle(s);
+  $('sCnt').textContent = '공략 ' + list.length + '개';
+  $('stagePresent').disabled = !BOOK.posts.some(p => p.stage === id);
+  renderSeasonTabs('stageSeasons', () => openStage(curStage, true));
+  const box = $('entries');
+  box.innerHTML = '';
+  if(!list.length){
+    const e = document.createElement('div');
+    e.className = 'px empty'; e.style.gridColumn = '1 / -1';
+    e.textContent = '아직 이 스테이지 공략이 없어요.';
+    box.appendChild(e);
+  }
+  list.forEach(p => {
+    const e = document.createElement('article');
+    e.className = 'px entry';
+    e.innerHTML = '<span class="speaker"></span><span class="schip"></span><p></p>';
+    e.querySelector('.schip').textContent = p.season ? p.season + ' 시즌' : '';
+    e.querySelector('.schip').hidden = !p.season;
+    e.querySelector('.speaker').textContent = p.nick;
+    e.querySelector('.speaker').style.background = 'var(--c-' + id + ')';
+    e.querySelector('p').textContent = p.text;
+    box.appendChild(e);
+  });
+  const prev = STAGES[i - 1], next = STAGES[i + 1];
+  $('prevStage').hidden = !prev; $('nextStage').hidden = !next;
+  if(prev) $('prevStage').textContent = '◀ ' + sTitle(prev);
+  if(next) $('nextStage').textContent = sTitle(next) + ' ▶';
+  const y = window.scrollY;
+  show('stage');
+  if(keepScroll) window.scrollTo(0, y);
+}
+
+/* 제보 — 6개 스테이지 모두 필수 */
+const MIN_LEN = 5;
+function qta(id){ return $('q-' + id); }
+function renderQuests(){
+  const box = $('quests'); box.innerHTML = '';
+  let draft = {};
+  try{ draft = JSON.parse(store('gr-draft') || '{}') || {}; }catch(e){}
+  STAGES.forEach((s, i) => {
+    const sec = document.createElement('section');
+    sec.className = 'quest';
+    sec.style.setProperty('--qc', 'var(--c-' + s.id + ')');
+    sec.innerHTML = '<div class="qhead"><span class="qbadge" aria-hidden="true">' + icon(s.id) + '</span>'
+      + '<div><span class="qs"></span><label class="qq" for="q-' + s.id + '"></label></div><span class="qdone">완료</span></div>'
+      + '<textarea class="field" id="q-' + s.id + '" maxlength="300"></textarea>'
+      + '<div class="count"><span>0</span> / 300</div>';
+    sec.querySelector('.qs').textContent = 'STAGE ' + (i + 1) + ' · ' + sTitle(s);
+    sec.querySelector('.qq').textContent = s.q;
+    const ta = sec.querySelector('textarea');
+    ta.placeholder = s.ph;
+    ta.value = typeof draft[s.id] === 'string' ? draft[s.id] : '';
+    ta.addEventListener('input', () => { updateQuest(s.id); updateProg(); saveDraft(); });
+    box.appendChild(sec);
+    updateQuest(s.id);
+  });
+  updateProg();
+}
+function answers(){ const o = {}; STAGES.forEach(s => { o[s.id] = qta(s.id).value.trim(); }); return o; }
+function updateQuest(id){
+  const ta = qta(id), sec = ta.closest('.quest'), ok = ta.value.trim().length >= MIN_LEN;
+  sec.classList.toggle('done', ok);
+  if(ok) sec.classList.remove('missing');
+  sec.querySelector('.count span').textContent = ta.value.length;
+}
+function updateProg(){
+  const n = STAGES.filter(s => qta(s.id).value.trim().length >= MIN_LEN).length;
+  $('wProg').textContent = n + ' / ' + STAGES.length + ' 완료';
+  $('wBar').style.width = (n / STAGES.length * 100) + '%';
+}
+function saveDraft(){ store('gr-draft', JSON.stringify(answers())); }
+function openWrite(){
+  const open = !!BOOK.settings.open;
+  $('wForm').hidden = !open; $('closedBox').hidden = open;
+  if(!$('nick').value) $('nick').value = store('gr-nick') || '';
+  $('wSeason').textContent = (BOOK.currentSeason || schoolYear(new Date())) + ' 시즌 공략으로 기록돼요';
+  if(!$('quests').children.length) renderQuests();
+  show('write');
+}
+let sending = false;
+async function submit(ev){
+  ev.preventDefault();
+  if(sending) return;
+  const name = $('rname').value.trim(), nick = $('nick').value.trim(), err = $('err');
+  if(!name){ err.textContent = '이름을 써 주세요. 선생님만 봐요.'; $('rname').focus(); return; }
+  if(!nick){ err.textContent = '닉네임을 써 주세요.'; $('nick').focus(); return; }
+  const a = answers();
+  const missing = STAGES.filter(s => a[s.id].length < MIN_LEN);
+  if(missing.length){
+    missing.forEach(s => qta(s.id).closest('.quest').classList.add('missing'));
+    err.textContent = '아직 덜 쓴 스테이지가 ' + missing.length + '개 있어요. 6개 모두 채워야 저장돼요!';
+    qta(missing[0].id).focus();
+    return;
+  }
+  sending = true; err.textContent = '';
+  const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '저장하는 중…';
+  try{
+    await call('submitAll', {name, nick, answers: a});
+    store('gr-nick', nick);
+    store('gr-draft', '{}');
+    $('rname').value = '';
+    STAGES.forEach(s => { qta(s.id).value = ''; updateQuest(s.id); });
+    updateProg();
+    $('saved').hidden = false; $('savedHome').focus();
+  }catch(e){
+    err.textContent = (e && e.message) ? e.message : '저장하지 못했어요. 잠시 후 다시 눌러 주세요.';
+  }finally{
+    sending = false; btn.disabled = false; btn.textContent = '공략 6개 저장하기';
+  }
+}
+
+/* 발표 모드 */
+let slides = [], si = 0, pOnly = null, choosing = false;
+function startPresent(onlyStage){
+  pOnly = onlyStage;
+  const pool = BOOK.posts.filter(p => !onlyStage || p.stage === onlyStage);
+  if(!pool.length) return;
+  const el = $('present'); el.hidden = false;
+  try{ if(el.requestFullscreen) el.requestFullscreen().catch(() => {}); }catch(e){}
+  const ss = seasonsOf(pool);
+  if(ss.length > 1) showChooser(pool, ss); else buildSlides(ss[0] || 'all');
+}
+function showChooser(pool, ss){
+  choosing = true; finishTyping();
+  $('present').style.setProperty('--pbg', 'var(--c-cheer)');
+  $('pLabel').textContent = pOnly ? 'STAGE ' + (stageIdx(pOnly) + 1) : 'SELECT SEASON';
+  $('pProg').textContent = '';
+  $('pPrev').hidden = true; $('pNext').hidden = true;
+  const body = $('pBody');
+  body.innerHTML = '<h2 class="pask">어느 시즌 공략을 볼까요?</h2><div class="pseasons"></div>';
+  const box = body.querySelector('.pseasons');
+  ss.concat(['all']).forEach(v => {
+    const n = v === 'all' ? pool.length : pool.filter(p => p.season === v).length;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pxbtn';
+    b.innerHTML = '<span></span><small></small>';
+    b.querySelector('span').textContent = v === 'all' ? '전체 시즌' : v + ' 시즌';
+    b.querySelector('small').textContent = '공략 ' + n + '개';
+    b.addEventListener('click', e => { e.stopPropagation(); buildSlides(v); });
+    box.appendChild(b);
+  });
+  box.querySelector('button').focus();
+}
+function buildSlides(season){
+  choosing = false;
+  $('pPrev').hidden = false; $('pNext').hidden = false;
+  const inSeason = p => season === 'all' || p.season === season;
+  slides = [];
+  STAGES.forEach((s, i) => {
+    if(pOnly && s.id !== pOnly) return;
+    const list = BOOK.posts.filter(p => p.stage === s.id && inSeason(p));
+    if(!list.length) return;
+    slides.push({type:'title', s, i, n:list.length, season});
+    list.forEach(p => slides.push({type:'post', s, i, p, season}));
+  });
+  if(!slides.length){ closePresent(); return; }
+  si = 0; renderSlide();
+}
+function renderSlide(){
+  const sl = slides[si], body = $('pBody');
+  $('present').style.setProperty('--pbg', 'var(--c-' + sl.s.id + ')');
+  $('pLabel').textContent = 'STAGE ' + (sl.i + 1) + (sl.season === 'all' ? '' : ' · SEASON ' + sl.season);
+  $('pProg').textContent = (si + 1) + ' / ' + slides.length;
+  $('pPrev').disabled = si === 0;
+  $('pNext').textContent = si === slides.length - 1 ? '끝 ■' : '다음 ▶';
+  finishTyping();
+  if(sl.type === 'title'){
+    body.innerHTML = '<div class="badge">' + icon(sl.s.id) + '</div><h2 class="ptitle"></h2><div class="psub"></div>';
+    body.querySelector('.ptitle').textContent = sTitle(sl.s);
+    body.querySelector('.psub').textContent = (sl.season === 'all' ? '' : sl.season + ' 시즌 ') + '공략 ' + sl.n + '개';
+  }else{
+    body.innerHTML = '<div class="px pdialog"><span class="speaker"></span><span class="schip"></span><p class="dtext"><span class="ghost"></span><span class="typed"></span></p><span class="dnext pixel blink">NEXT ▼</span></div>';
+    body.querySelector('.ghost').textContent = sl.p.text;   // 완성된 글 높이를 미리 잡아 둠
+    const sp = body.querySelector('.speaker');
+    sp.textContent = sl.p.nick; sp.style.background = 'var(--paper)';
+    const sc = body.querySelector('.schip');
+    sc.textContent = sl.p.season ? sl.p.season + ' 시즌' : ''; sc.hidden = !sl.p.season;
+    typeInto(body.querySelector('.dtext .typed'), sl.p.text);
+  }
+}
+function pNext(){
+  if(choosing) return;
+  if(finishTyping()) return;
+  if(si < slides.length - 1){ si++; renderSlide(); } else closePresent();
+}
+function pPrev(){ if(choosing) return; finishTyping(); if(si > 0){ si--; renderSlide(); } }
+function closePresent(){
+  finishTyping(); choosing = false;
+  $('present').hidden = true;
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+}
+
+/* ───────── 서버 호출 (미리보기에서는 예시 데이터로 흉내) ───────── */
+const DEMO_URL = 'https://script.google.com/macros/s/예시주소/exec';
+function stagePayload(){ return STAGES.map(s => ({id: s.id, title: sTitle(s), q: s.q, ph: s.ph})); }
+function defaultsFor(subject){
+  const sub = String(subject || '').trim();
+  return sub ? {
+    charm: {ph: '예) 설명이 귀에 쏙쏙 들어와서 어려운 내용도 이해됨'},
+    like: {ph: '예) 수업 시작 전에 준비물 챙겨 놓고 기다리면 엄청 좋아하심'},
+    warn: {ph: '예) 활동지에 이름 안 쓰면 주인 찾기 대작전이 열림'},
+    tips: {title: sub + ' 수업·시험 생존 팁', q: '수업과 시험에서 살아남는 꿀팁은?', ph: '예) 시험 전엔 수업 시간에 한 활동지만 다시 봐도 든든함'},
+    memory: {title: '기억에 남는 수업', q: '가장 기억에 남는 수업은?', ph: '예) 모둠 활동에서 우리 모둠 의견이 진짜로 채택됐던 날'}
+  } : {
+    charm: {ph: '예) 우리 반 일이라면 사소한 것까지 끝까지 챙겨 주심'},
+    like: {ph: '예) 아침 조회 때 인사 크게 하면 하루 종일 기분 좋으심'},
+    warn: {ph: '예) 청소 당번 몰래 빠지면 종례 때 바로 들킴'},
+    tips: {title: '학교생활 생존 팁', q: '학교생활에서 살아남는 꿀팁은?', ph: '예) 아침 조회 전에만 와 있으면 하루가 평화로움'},
+    memory: {title: '기억에 남는 순간', q: '올해 가장 기억에 남는 순간은?', ph: '예) 체육대회 날 우리 반이 다 같이 목이 터져라 응원하던 순간'}
+  };
+}
+let DEMO_ADMIN = null;
+function demoAdminPosts(){
+  if(DEMO_ADMIN) return DEMO_ADMIN;
+  const names = ['김하늘', '이도윤', '박지우', '최민서', '정하린', '윤도현'], map = {};
+  let k = 0;
+  DEMO_ADMIN = DEMO.posts.map((p, i) => {
+    if(!(p.nick in map)) map[p.nick] = names[k++ % names.length];
+    return Object.assign({id: 'd' + i, status: '승인', name: map[p.nick], time: Date.UTC(p.season, 11, 10, 3, i)}, p);
+  });
+  [
+    {stage: 'charm', nick: '2반 오리 조련사', name: '한지민', text: '오리 소리 낼 때 진짜 똑같음. 수업이 지루할 틈이 없음.'},
+    {stage: 'warn', nick: '2반 오리 조련사', name: '한지민', text: '떠들면 바로 이름 불림. 조용히 하자.'},
+    {stage: 'tips', nick: '5반 형광펜 요정', name: '송유나', text: '선생님이 두 번 말씀하신 건 시험에 나옴. 별표 치기!'}
+  ].forEach((w, i) => DEMO_ADMIN.push(Object.assign({id: 'w' + i, status: '대기', season: 2026, time: Date.now() - i * 60000}, w)));
+  return DEMO_ADMIN;
+}
+const DEMO_API = {
+  submitAll: () => ({ok: true}),
+  getBook: () => ({settings: Object.assign({}, BOOK.settings), stages: stagePayload(),
+    posts: demoAdminPosts().filter(p => p.status === '승인').map(p => ({id: p.id, season: p.season, stage: p.stage, nick: p.nick, text: p.text}))}),
+  adminList: () => ({settings: Object.assign({}, BOOK.settings), stages: stagePayload(), posts: demoAdminPosts().map(p => Object.assign({}, p)), url: DEMO_URL}),
+  adminSetStatus: (id, st) => { const p = demoAdminPosts().find(x => x.id === id); if(p) p.status = st; return {ok: true}; },
+  adminApproveAllWaiting: () => { let n = 0; demoAdminPosts().forEach(p => { if(p.status === '대기'){ p.status = '승인'; n++; } }); return {count: n}; },
+  adminSetOpen: b => { BOOK.settings.open = !!b; return {open: !!b}; },
+  adminSaveSettings: d => {
+    const subject = d.homeroom ? '' : d.subject;
+    const settings = {teacherName: d.teacherName, subject, job: d.job, place: d.place, skill: d.skill, line: d.line, open: !!d.open};
+    const def = defaultsFor(subject), list = stagePayload();
+    list.forEach(s => { if(def[s.id]) Object.assign(s, def[s.id]); });
+    return {settings, stages: list};
+  },
+  adminSaveStages: list => ({stages: list}),
+  adminSavePhoto: url => ({photo: url})
+};
+function call(fn, ...args){
+  return new Promise((res, rej) => {
+    if(!IS_GAS){ setTimeout(() => { try{ res(DEMO_API[fn](...args)); }catch(e){ rej(e); } }, 300); return; }
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+  });
+}
+function errText(e, fallback){ return (e && e.message) ? e.message : fallback; }
+
+/* ───────── 책 데이터 반영 ───────── */
+function applyStages(list){
+  (list || []).forEach(g => {
+    const s = STAGES[stageIdx(g.id)];
+    if(!s) return;
+    if(g.title) s.title = g.title;
+    if(g.q) s.q = g.q;
+    if(g.ph) s.ph = g.ph;
+    s.fromSheet = true;
+  });
+}
+function normalizePosts(){
+  BOOK.posts = (BOOK.posts || []).filter(p => p && p.stage && p.text)
+    .map(p => Object.assign({}, p, {season: parseInt(p.season, 10) || 0}));
+}
+function rerenderAll(){
+  $('quests').innerHTML = '';   // 스테이지 문구가 바뀌었을 수 있으니 다음에 새로 그림 (쓰던 내용은 임시 저장에서 복원)
+  renderHome();
+  if(!$('stage').hidden) openStage(curStage, true);
+  if(!$('home').hidden) requestAnimationFrame(drawPath);
+}
+async function refreshBook(){
+  try{
+    const b = await call('getBook');
+    BOOK = Object.assign(b, {isOwner: BOOK.isOwner, url: BOOK.url});
+    if(!IS_GAS) BOOK.photo = DEMO.photo;
+    applyStages(BOOK.stages); normalizePosts(); rerenderAll();
+  }catch(e){}
+}
+
+/* ───────── 선생님 톱니 팝업 ───────── */
+let ADMIN = null, aFilter = '대기', showNames = false, bulkArmed = false, optDirty = false;
+function msg(id, text, good){ const m = $(id); m.textContent = text || ''; m.className = 'amsg' + (good ? ' good' : ''); }
+function selectTab(t){
+  document.querySelectorAll('#opt .wtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  document.querySelectorAll('#opt [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t; });
+}
+async function openOptions(){
+  $('opt').hidden = false; selectTab('posts');
+  showNames = false; $('oNames').checked = false;
+  $('oList').innerHTML = ''; msg('oMsg', '불러오는 중…');
+  $('optClose').focus();
+  try{
+    ADMIN = await call('adminList');
+    msg('oMsg', '');
+    $('oOpen').checked = !!ADMIN.settings.open;
+    $('oUrl').textContent = ADMIN.url || BOOK.url || '아직 배포 전이에요';
+    renderAdminList(); fillInfo(ADMIN.settings); renderStageEdit(ADMIN.stages);
+  }catch(e){ msg('oMsg', errText(e, '불러오지 못했어요. 시트 주인 계정으로 열었는지 확인해 주세요.')); }
+}
+function closeOptions(){
+  $('opt').hidden = true;
+  if(optDirty){ optDirty = false; refreshBook(); }
+  $('gearBtn').focus();
+}
+function stageInfo(id){ return (ADMIN && ADMIN.stages || []).find(x => x.id === id); }
+function renderAdminList(){
+  if(!ADMIN) return;
+  document.querySelectorAll('#oFilt button').forEach(b => {
+    b.setAttribute('aria-selected', String(b.dataset.f === aFilter));
+    b.querySelector('span').textContent = ADMIN.posts.filter(p => p.status === b.dataset.f).length;
+  });
+  const list = ADMIN.posts.filter(p => p.status === aFilter).sort((a, b) => (b.time || 0) - (a.time || 0));
+  $('bulkBar').hidden = aFilter !== '대기' || !list.length;
+  bulkArmed = false; $('oBulk').textContent = '대기 글 모두 승인';
+  $('nameWarn').hidden = !showNames;
+  const box = $('oList'); box.innerHTML = '';
+  if(!list.length){ box.innerHTML = '<div class="aempty"></div>'; box.firstChild.textContent = aFilter + ' 글이 없어요.'; return; }
+  list.forEach(p => {
+    const c = document.createElement('article'); c.className = 'acard';
+    c.innerHTML = '<div class="ameta"><span class="stg"></span><span class="ssn"></span><span class="who"></span><span class="rn"></span><span class="tm"></span></div><p class="atext"></p><div class="aacts"></div>';
+    const st = stageInfo(p.stage), stg = c.querySelector('.stg');
+    stg.textContent = st ? (stageIdx(p.stage) + 1) + '. ' + st.title : '스테이지 없음';
+    stg.style.background = 'var(--c-' + (p.stage || 'charm') + ')';
+    c.querySelector('.ssn').textContent = p.season ? p.season + ' 시즌' : '';
+    c.querySelector('.ssn').hidden = !p.season;
+    c.querySelector('.who').textContent = p.nick;
+    c.querySelector('.rn').textContent = showNames ? '(' + (p.name || '이름 없음') + ')' : '(실명 가림)';
+    c.querySelector('.tm').textContent = p.time ? new Date(p.time).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
+    c.querySelector('.atext').textContent = p.text;
+    const acts = c.querySelector('.aacts');
+    ({'대기': [['승인', '승인', 'ok'], ['반려', '반려', 'no']], '승인': [['대기로', '대기', ''], ['반려', '반려', 'no']], '반려': [['승인', '승인', 'ok'], ['대기로', '대기', '']]}[p.status] || []).forEach(([label, to, cls]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'minibtn ' + cls; b.textContent = label;
+      b.addEventListener('click', () => setStatusA(p, to, b));
+      acts.appendChild(b);
+    });
+    box.appendChild(c);
+  });
+}
+async function setStatusA(p, to, btn){
+  btn.disabled = true;
+  try{ await call('adminSetStatus', p.id, to); p.status = to; optDirty = true; msg('oMsg', ''); renderAdminList(); }
+  catch(e){ msg('oMsg', errText(e, '바꾸지 못했어요.')); btn.disabled = false; }
+}
+function infoKind(){ return document.querySelector('input[name=iKind]:checked').value; }
+function syncInfoKind(){ $('iSubjectBox').hidden = infoKind() === 'homeroom'; }
+function fillInfo(s){
+  $('iName').value = s.teacherName || ''; $('iSubject').value = s.subject || '';
+  $('iJob').value = s.job || ''; $('iPlace').value = s.place || ''; $('iSkill').value = s.skill || ''; $('iLine').value = s.line || '';
+  document.querySelector('input[name=iKind][value=' + (s.teacherName && !s.subject ? 'homeroom' : 'subject') + ']').checked = true;
+  syncInfoKind(); msg('iMsg', '');
+  setAvatar($('pCur'), BOOK.photo, Array.from(s.teacherName || '?')[0]);
+  $('pDel').hidden = !BOOK.photo; $('pPick').hidden = true; msg('pMsg', '');
+}
+
+/* ───────── 보스 사진 ───────── */
+function setAvatar(el, photo, fallback){
+  el.innerHTML = '';
+  if(photo){
+    const im = new Image(); im.alt = ''; im.src = photo;
+    el.appendChild(im);
+  }else el.textContent = fallback;
+}
+function squareCanvas(img, size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+  // 자르지 않고 사진 전체가 들어가게 (남는 곳은 흰색)
+  const k = size / Math.max(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  x.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+  return c;
+}
+function makeOriginal(img){
+  const c = squareCanvas(img, 240);
+  let q = .86, url = c.toDataURL('image/jpeg', q);
+  while(url.length > 45000 && q > .4){ q -= .08; url = c.toDataURL('image/jpeg', q); }
+  return url;
+}
+let photoChoice = null;
+function onPhotoFile(e){
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ msg('pMsg', '사진 파일을 골라 주세요.'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      photoChoice = makeOriginal(img);
+      $('pOrig').src = photoChoice;
+      $('pPick').hidden = false; msg('pMsg', '이 사진으로 할까요?', true);
+    };
+    img.onerror = () => msg('pMsg', '이 사진은 열 수 없어요. 다른 사진으로 해 주세요.');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+}
+async function savePhoto(url){
+  try{
+    const r = await call('adminSavePhoto', url);
+    BOOK.photo = r.photo; if(!IS_GAS) DEMO.photo = r.photo;
+    fillInfo(ADMIN ? ADMIN.settings : BOOK.settings);
+    renderHome();
+    msg('pMsg', url ? '사진을 저장했어요.' : '사진을 지웠어요.', true);
+  }catch(e){ msg('pMsg', errText(e, '저장하지 못했어요.')); }
+}
+async function saveSettings(data){
+  const r = await call('adminSaveSettings', data);
+  BOOK.settings = r.settings; applyStages(r.stages);
+  if(ADMIN){ ADMIN.settings = r.settings; ADMIN.stages = r.stages; renderStageEdit(r.stages); }
+  rerenderAll();
+  return r;
+}
+function renderStageEdit(list){
+  const box = $('stgList'); box.innerHTML = '';
+  (list || []).forEach((st, i) => {
+    const d = document.createElement('div'); d.className = 'stgedit'; d.dataset.id = st.id;
+    d.innerHTML = '<span class="qbadge" aria-hidden="true" style="background:var(--c-' + st.id + ')">' + icon(st.id) + '</span>'
+      + '<div><label class="lbl" for="se-t-' + st.id + '">STAGE ' + (i + 1) + ' 이름</label><input class="field" id="se-t-' + st.id + '" maxlength="30"></div>'
+      + '<div><label class="lbl" for="se-q-' + st.id + '">질문</label><input class="field" id="se-q-' + st.id + '" maxlength="60"></div>'
+      + '<div><label class="lbl" for="se-p-' + st.id + '">예시</label><input class="field" id="se-p-' + st.id + '" maxlength="80"></div>';
+    box.appendChild(d);
+    $('se-t-' + st.id).value = st.title; $('se-q-' + st.id).value = st.q; $('se-p-' + st.id).value = st.ph;
+  });
+}
+
+/* ───────── 첫 실행 마법사 ───────── */
+let wStep = 1, wFirst = false;
+function wizKind(){ return document.querySelector('input[name=wKind]:checked').value; }
+function syncWizKind(){
+  const home = wizKind() === 'homeroom';
+  $('wSubjectBox').hidden = home;
+  $('wKindHint').textContent = home
+    ? '4스테이지는 "학교생활 생존 팁", 5스테이지는 "기억에 남는 순간"이 돼요.'
+    : '4스테이지는 "(과목) 수업·시험 생존 팁", 5스테이지는 "기억에 남는 수업"이 돼요.';
+  $('wJob').placeholder = home ? '예) 2학년 3반 담임' : '예) ' + ($('wSubject').value.trim() || '국어') + ' 선생님';
+}
+function openWizard(first){
+  wFirst = !!first;
+  const s = BOOK.settings || {};
+  $('wName').value = s.teacherName || ''; $('wSubject').value = s.subject || '';
+  $('wJob').value = s.job || ''; $('wPlace').value = s.place || ''; $('wSkill').value = s.skill || ''; $('wLine').value = s.line || '';
+  $('wOpen').checked = s.open !== false;
+  document.querySelector('input[name=wKind][value=' + (s.teacherName && !s.subject ? 'homeroom' : 'subject') + ']').checked = true;
+  syncWizKind();
+  $('opt').hidden = true;
+  wStep = 1; $('wiz').hidden = false; renderWiz();
+}
+function wizData(){
+  return {teacherName: $('wName').value.trim(), homeroom: wizKind() === 'homeroom', subject: $('wSubject').value.trim(),
+    job: $('wJob').value.trim(), place: $('wPlace').value.trim(), skill: $('wSkill').value.trim(), line: $('wLine').value.trim(), open: $('wOpen').checked};
+}
+function renderWiz(){
+  document.querySelectorAll('#wiz [data-step]').forEach(s => { s.hidden = +s.dataset.step !== wStep; });
+  document.querySelectorAll('#wiz .wizsteps i').forEach((d, i) => d.classList.toggle('on', i < wStep));
+  $('wizStepLbl').textContent = wStep <= 4 ? 'STEP ' + wStep + '/4' : 'CLEAR!';
+  $('wPrev').hidden = wStep === 5 || (wStep === 1 && wFirst);
+  $('wPrev').textContent = wStep === 1 ? '닫기' : '◀ 이전';
+  $('wNext').textContent = wStep === 4 ? '게임 시작 ▶' : wStep === 5 ? '공략집 열기' : '다음 ▶';
+  msg('wMsg', '');
+  if(wStep === 4){
+    const d = wizData(), dl = $('wSum'); dl.innerHTML = '';
+    [['호칭', d.teacherName], ['종류', d.homeroom ? '담임 선생님' : '교과 선생님 · ' + d.subject], ['보스 직업', d.job], ['출몰 지역', d.place], ['특기', d.skill], ['보스 대사', d.line]]
+      .filter(r => r[1]).forEach(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); });
+  }
+  const first = document.querySelector('#wiz [data-step="' + wStep + '"] input:not([type=radio]):not([type=checkbox])');
+  (first || $('wNext')).focus();
+}
+async function wizNext(){
+  const d = wizData();
+  if(wStep === 1 && !d.teacherName){ msg('wMsg', '선생님 호칭을 써 주세요.'); $('wName').focus(); return; }
+  if(wStep === 2 && !d.homeroom && !d.subject){ msg('wMsg', '과목을 써 주세요. 담임 공략집이면 [담임 선생님]을 골라요.'); $('wSubject').focus(); return; }
+  if(wStep === 4){
+    $('wNext').disabled = true; $('wNext').textContent = '저장하는 중…';
+    try{
+      await saveSettings(d);
+      $('wUrl').textContent = BOOK.url || '웹앱을 배포하면 주소가 생겨요';
+      wStep = 5; renderWiz();
+    }catch(e){ msg('wMsg', errText(e, '저장하지 못했어요.')); $('wNext').textContent = '게임 시작 ▶'; }
+    finally{ $('wNext').disabled = false; }
+    return;
+  }
+  if(wStep === 5){ $('wiz').hidden = true; wFirst = false; show('home'); return; }
+  wStep++; renderWiz();
+}
+function wizPrev(){
+  if(wStep === 1){ if(!wFirst) $('wiz').hidden = true; return; }
+  wStep--; renderWiz();
+}
+async function copyText(text, msgId){
+  try{ await navigator.clipboard.writeText(text); msg(msgId, '주소를 복사했어요.', true); }
+  catch(e){ msg(msgId, '복사가 안 되면 주소를 길게 눌러 직접 복사해 주세요.'); }
+}
+
+/* 연결 */
+$('goWrite').addEventListener('click', openWrite);
+$('goPresent').addEventListener('click', () => startPresent(null));
+$('homeDialog').addEventListener('click', nextHomeLine);
+$('stagePresent').addEventListener('click', () => startPresent(curStage));
+$('prevStage').addEventListener('click', () => openStage(STAGES[stageIdx(curStage) - 1].id));
+$('nextStage').addEventListener('click', () => openStage(STAGES[stageIdx(curStage) + 1].id));
+document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => { show('home'); }));
+$('wForm').addEventListener('submit', submit);
+$('pNext').addEventListener('click', pNext);
+$('pPrev').addEventListener('click', pPrev);
+$('pClose').addEventListener('click', closePresent);
+$('pBody').addEventListener('click', pNext);
+document.addEventListener('keydown', e => {
+  if($('present').hidden) return;
+  if(choosing){ if(e.key === 'Escape') closePresent(); return; }
+  if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown'){ e.preventDefault(); pNext(); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); pPrev(); }
+  else if(e.key === 'Escape'){ closePresent(); }
+});
+const ro = new ResizeObserver(() => drawPath());
+ro.observe($('map'));
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(drawPath);
+
+/* 선생님 팝업·마법사 연결 */
+$('gearBtn').addEventListener('click', openOptions);
+$('optClose').addEventListener('click', closeOptions);
+document.querySelectorAll('#opt .wtabs button').forEach(b => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+document.querySelectorAll('#oFilt button').forEach(b => b.addEventListener('click', () => { aFilter = b.dataset.f; renderAdminList(); }));
+$('oNames').addEventListener('change', e => { showNames = e.target.checked; renderAdminList(); });
+$('oOpen').addEventListener('change', async e => {
+  const want = e.target.checked;
+  try{ await call('adminSetOpen', want); BOOK.settings.open = want; if(ADMIN) ADMIN.settings.open = want; optDirty = true;
+    msg('oMsg', want ? '제보 받기를 켰어요.' : '제보 받기를 껐어요. 이제 후배들은 읽기만 해요.', true); }
+  catch(err){ e.target.checked = !want; msg('oMsg', errText(err, '바꾸지 못했어요.')); }
+});
+$('oBulk').addEventListener('click', async () => {
+  if(!bulkArmed){ bulkArmed = true; $('oBulk').textContent = '정말 모두 승인할까요?'; return; }
+  $('oBulk').disabled = true;
+  try{ const r = await call('adminApproveAllWaiting'); ADMIN.posts.forEach(p => { if(p.status === '대기') p.status = '승인'; }); optDirty = true; renderAdminList(); msg('oMsg', r.count + '개를 승인했어요.', true); }
+  catch(e){ msg('oMsg', errText(e, '승인하지 못했어요.')); }
+  finally{ $('oBulk').disabled = false; }
+});
+document.querySelectorAll('input[name=iKind]').forEach(r => r.addEventListener('change', syncInfoKind));
+$('infoForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const d = {teacherName: $('iName').value.trim(), homeroom: infoKind() === 'homeroom', subject: $('iSubject').value.trim(),
+    job: $('iJob').value.trim(), place: $('iPlace').value.trim(), skill: $('iSkill').value.trim(), line: $('iLine').value.trim(), open: $('oOpen').checked};
+  if(!d.teacherName){ msg('iMsg', '선생님 호칭을 써 주세요.'); return; }
+  if(!d.homeroom && !d.subject){ msg('iMsg', '과목을 써 주세요.'); return; }
+  try{ await saveSettings(d); msg('iMsg', '저장했어요.', true); }
+  catch(e){ msg('iMsg', errText(e, '저장하지 못했어요.')); }
+});
+$('reWizard').addEventListener('click', () => openWizard(false));
+$('pFile').addEventListener('change', onPhotoFile);
+$('pSave').addEventListener('click', () => { if(photoChoice) savePhoto(photoChoice); });
+$('pDel').addEventListener('click', () => savePhoto(''));
+$('stgForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const list = Array.from(document.querySelectorAll('#stgList .stgedit')).map(d => ({id: d.dataset.id,
+    title: $('se-t-' + d.dataset.id).value.trim(), q: $('se-q-' + d.dataset.id).value.trim(), ph: $('se-p-' + d.dataset.id).value.trim()}));
+  const bad = list.findIndex(x => !x.title || !x.q);
+  if(bad >= 0){ msg('sMsg', (bad + 1) + '번 스테이지의 이름과 질문은 비울 수 없어요.'); return; }
+  try{ const r = await call('adminSaveStages', list); applyStages(r.stages); if(ADMIN) ADMIN.stages = r.stages; rerenderAll(); renderAdminList(); msg('sMsg', '저장했어요.', true); }
+  catch(e){ msg('sMsg', errText(e, '저장하지 못했어요.')); }
+});
+$('oCopy').addEventListener('click', () => copyText($('oUrl').textContent, 'oMsg'));
+$('wCopy').addEventListener('click', () => copyText($('wUrl').textContent, 'wMsg'));
+document.querySelectorAll('input[name=wKind]').forEach(r => r.addEventListener('change', syncWizKind));
+$('wSubject').addEventListener('input', syncWizKind);
+$('wNext').addEventListener('click', wizNext);
+$('wPrev').addEventListener('click', wizPrev);
+$('wiz').addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox'){ e.preventDefault(); wizNext(); } });
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if(!$('opt').hidden) closeOptions();
+  else if(!$('wiz').hidden && !wFirst) $('wiz').hidden = true;
+});
+
+// 시트 코드(Code.gs)가 이 버전보다 낮으면 선생님에게만 업데이트 안내를 띄움
+const NEED_CODE = 1;
+function codeNotice(){
+  if(!BOOK.isOwner || (BOOK.codeVersion || 1) >= NEED_CODE) return;
+  const n = document.createElement('div');
+  n.className = 'px codenote';
+  n.innerHTML = '<b>시트 코드 업데이트가 필요해요.</b> 설치 안내의 BONUS QUEST를 따라 새 코드를 붙여 넣어 주세요. <button type="button" aria-label="닫기">✕</button>';
+  n.querySelector('button').addEventListener('click', () => n.remove());
+  document.body.appendChild(n);
+}
+function boot(book, demo){
+  BOOK = book;
+  if(demo){ BOOK.isOwner = true; BOOK.url = DEMO_URL; }
+  else codeNotice();
+  applyStages(BOOK.stages);
+  normalizePosts();
+  renderHome();
+  show('home');
+  if(!String(BOOK.settings.teacherName || '').trim()){
+    if(BOOK.isOwner) openWizard(true); else $('notReady').hidden = false;
+  }
+}
+const fromServer = readBoot();
+if(fromServer) boot(fromServer, false);
+else if(IS_GAS) google.script.run.withSuccessHandler(b => boot(b, false)).withFailureHandler(() => boot({settings:DEMO.settings, posts:[]}, false)).getBook();
+else boot(DEMO, true);
+}
+</script>
+</body>
+</html>
