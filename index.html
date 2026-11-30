@@ -174,6 +174,13 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
 .ptop .pixel{font-size:clamp(10px,1.2vw,14px)}
 .pprog{margin-left:auto;font-size:clamp(14px,1.4vw,18px);font-weight:800}
 .pclose{width:48px;height:48px;font-size:22px;padding:0}
+.ptabs{margin-left:auto;display:flex;gap:10px}
+.ptabs button{width:clamp(40px,3.6vw,52px);height:clamp(40px,3.6vw,52px);padding:0;display:grid;place-items:center;border:var(--px);box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.ptabs button svg{width:56%;height:56%}
+.ptabs button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.ptabs button[aria-current="true"]{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);outline:3px solid var(--paper);outline-offset:-7px}
+.ptabs button:disabled{opacity:.35;cursor:default;transform:none;box-shadow:4px 4px 0 var(--ink)}
+.ptabs:not([hidden])+.pprog{margin-left:14px}
 .pbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3vh,34px);cursor:pointer;padding:24px 0}
 .pbody .badge{width:clamp(110px,14vw,170px);height:clamp(110px,14vw,170px);box-shadow:8px 8px 0 var(--ink);background:var(--paper)}
 .pbody .badge svg{width:46%;height:46%}
@@ -517,6 +524,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
 <div class="present" id="present" hidden>
   <div class="ptop">
     <span class="pixel" id="pLabel"></span>
+    <nav class="ptabs" id="pTabs" aria-label="스테이지 바로 가기" hidden></nav>
     <span class="pprog" id="pProg"></span>
     <button class="pxbtn pclose" type="button" id="pClose" aria-label="발표 모드 닫기">✕</button>
   </div>
@@ -840,6 +848,7 @@ function startPresent(onlyStage){
 }
 function showChooser(pool, ss){
   choosing = true; finishTyping();
+  $('pTabs').hidden = true;
   $('present').style.setProperty('--pbg', 'var(--c-cheer)');
   $('pLabel').textContent = pOnly ? 'STAGE ' + (stageIdx(pOnly) + 1) : 'SELECT SEASON';
   $('pProg').textContent = '';
@@ -872,13 +881,40 @@ function buildSlides(season){
     list.forEach(p => slides.push({type:'post', s, i, p, season}));
   });
   if(!slides.length){ closePresent(); return; }
+  buildTabs();
   si = 0; renderSlide();
+}
+// 위쪽 스테이지 탭: 누르면 그 스테이지 첫 장(제목)으로 이동
+function buildTabs(){
+  const nav = $('pTabs');
+  nav.innerHTML = '';
+  nav.hidden = !!pOnly;
+  if(pOnly) return;
+  STAGES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.i = i;
+    b.style.background = 'var(--c-' + s.id + ')';
+    b.innerHTML = icon(s.id);
+    b.title = (i + 1) + '. ' + sTitle(s);
+    b.setAttribute('aria-label', b.title);
+    b.disabled = !slides.some(x => x.i === i);
+    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); goStage(i); });
+    nav.appendChild(b);
+  });
+}
+function goStage(i){
+  if(choosing) return;
+  const k = slides.findIndex(x => x.i === i);
+  if(k < 0) return;
+  finishTyping(); si = k; renderSlide();
 }
 function renderSlide(){
   const sl = slides[si], body = $('pBody');
   $('present').style.setProperty('--pbg', 'var(--c-' + sl.s.id + ')');
   $('pLabel').textContent = 'STAGE ' + (sl.i + 1) + (sl.season === 'all' ? '' : ' · SEASON ' + sl.season);
   $('pProg').textContent = (si + 1) + ' / ' + slides.length;
+  $('pTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.i === sl.i)));
   $('pPrev').disabled = si === 0;
   $('pNext').textContent = si === slides.length - 1 ? '끝 ■' : '다음 ▶';
   finishTyping();
@@ -1233,6 +1269,7 @@ document.addEventListener('keydown', e => {
   if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown'){ e.preventDefault(); pNext(); }
   else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); pPrev(); }
   else if(e.key === 'Escape'){ closePresent(); }
+  else if(/^[1-6]$/.test(e.key) && !pOnly){ e.preventDefault(); goStage(+e.key - 1); }
 });
 const ro = new ResizeObserver(() => drawPath());
 ro.observe($('map'));
