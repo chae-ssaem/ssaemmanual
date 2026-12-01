@@ -248,6 +248,14 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
 .stgedit .lbl{margin:2px 0}
 .stgedit .field{padding:8px 10px;font-size:15px}
 .savebar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:10px}
+.mine{display:flex;align-items:center;justify-content:space-between;gap:12px;border:3px dashed var(--ink);background:#fff;padding:10px 14px;font-weight:700;font-size:15px}
+.mine .minibtn{flex:none;background:var(--c-cheer)}
+.mineacts{display:flex;justify-content:space-between;gap:12px}
+.aedit{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.aedit .field{font-size:15px}
+.aedit textarea.field{min-height:90px}
+.minibtn.del{margin-right:auto;background:#fff}
+.minibtn.del.armed{background:#FFD3C2}
 .wiz{width:min(620px,100%)}
 .wizsteps{display:flex;gap:6px;justify-content:center;margin:2px 0 14px}
 .wizsteps i{width:34px;height:10px;border:2px solid var(--ink);background:#fff}
@@ -364,10 +372,11 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
   <main id="write" class="screen" hidden>
     <div class="bar"><button class="pxbtn sm" type="button" data-home>← 지도로</button></div>
     <form class="px wcard" id="wForm" novalidate>
-      <h2>공략 제보하기</h2>
+      <h2 id="wTitle">공략 제보하기</h2>
       <span class="wseason" id="wSeason"></span>
+      <div class="mine" id="mineBox" hidden><span id="mineText"></span><button class="minibtn" type="button" id="mineEdit">내 공략 고치기</button></div>
       <div class="two">
-        <div>
+        <div id="rnameBox">
           <label class="lbl" for="rname">이름 <small>선생님만 봐요</small></label>
           <input class="field" id="rname" maxlength="20" autocomplete="off" placeholder="예) 김하늘">
         </div>
@@ -380,6 +389,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
       <div class="quests" id="quests"></div>
       <p class="err" id="err" role="alert"></p>
       <button class="pxbtn pink" type="submit" id="submitBtn">공략 6개 저장하기</button>
+      <div class="mineacts" id="mineActs" hidden><button class="minibtn" type="button" id="mineCancel">고치기 그만두기</button><button class="minibtn no" type="button" id="mineDel">내 공략 지우기</button></div>
     </form>
     <div class="px closed" id="closedBox" hidden>지금은 공략 제보 기간이 아니에요.</div>
   </main>
@@ -388,7 +398,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
 <div class="overlay" id="saved" hidden>
   <div class="px savebox" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
     <div class="pixel" id="savedTitle">SAVE COMPLETE!</div>
-    <p>공략 6개가 저장됐어요.<br>선생님이 확인하면 공략집에 실려요.</p>
+    <p id="savedText">공략 6개가 저장됐어요.<br>선생님이 확인하면 공략집에 실려요.</p>
     <div class="row">
       <button class="pxbtn pink sm" type="button" id="savedHome" data-home>지도로</button>
     </div>
@@ -451,7 +461,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
             <div><label class="lbl" for="iLine">보스 대사</label><input class="field" id="iLine" maxlength="60" placeholder="예) OO이 방금 떠들었지? 벌점"></div>
           </div>
           <p class="amsg" id="iMsg" role="status"></p>
-          <div class="savebar"><button class="minibtn" type="button" id="reWizard">새 게임 마법사로 다시 설정</button><button class="pxbtn pink sm" type="submit">저장하기</button></div>
+          <div class="savebar"><button class="pxbtn pink sm" type="submit">저장하기</button></div>
         </form>
       </section>
       <section data-pane="stages" hidden>
@@ -794,13 +804,74 @@ function updateProg(){
   $('wProg').textContent = n + ' / ' + STAGES.length + ' 완료';
   $('wBar').style.width = (n / STAGES.length * 100) + '%';
 }
-function saveDraft(){ store('gr-draft', JSON.stringify(answers())); }
+function saveDraft(){ if(!editing) store('gr-draft', JSON.stringify(answers())); }
+/* 이 기기에서 쓴 내 공략: 열쇠(무작위 값)만 이 기기에 남기고, 시트에는 그 열쇠를 바꾼 값만 저장 */
+let editing = null;   // 고치는 중인 열쇠
+function seasonNow(){ return BOOK.currentSeason || schoolYear(new Date()); }
+function mineList(){ try{ const a = JSON.parse(store('gr-mine') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function mineSave(a){ store('gr-mine', JSON.stringify(a.slice(-10))); }
+function mineNow(){ const a = mineList().filter(m => m.season === seasonNow()); return a[a.length - 1] || null; }
+function mineForget(token){ mineSave(mineList().filter(m => m.t !== token)); }
+function newToken(){
+  const b = new Uint8Array(16);
+  (window.crypto || window.msCrypto).getRandomValues(b);
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+function renderMine(){
+  const m = editing ? null : mineNow();
+  $('mineBox').hidden = !m;
+  if(m) $('mineText').textContent = '이 기기에서 쓴 공략이 있어요 · ' + m.nick;
+  $('wTitle').textContent = editing ? '내 공략 고치기' : '공략 제보하기';
+  $('rnameBox').hidden = !!editing;
+  $('mineActs').hidden = !editing;
+  $('submitBtn').textContent = editing ? '고친 내용 저장하기' : '공략 6개 저장하기';
+  delArmed = false; $('mineDel').textContent = '내 공략 지우기'; $('mineDel').classList.remove('armed');
+}
+async function startEdit(){
+  const m = mineNow(); if(!m) return;
+  const btn = $('mineEdit'), err = $('err');
+  btn.disabled = true; err.textContent = '';
+  try{
+    const r = await call('myPosts', m.t);
+    if(!r || !r.found){ mineForget(m.t); renderMine(); err.textContent = '이 기기에서 쓴 공략을 찾을 수 없어요. 선생님이 지웠을 수 있어요.'; return; }
+    editing = m.t;
+    $('nick').value = r.nick || m.nick;
+    STAGES.forEach(s => { const p = r.posts.find(x => x.stage === s.id); qta(s.id).value = p ? p.text : ''; updateQuest(s.id); });
+    updateProg(); renderMine(); window.scrollTo(0, 0);
+  }catch(e){ err.textContent = errText(e, '불러오지 못했어요. 잠시 후 다시 눌러 주세요.'); }
+  finally{ btn.disabled = false; }
+}
+function stopEdit(){
+  editing = null;
+  let draft = {};
+  try{ draft = JSON.parse(store('gr-draft') || '{}') || {}; }catch(e){}
+  STAGES.forEach(s => { qta(s.id).value = typeof draft[s.id] === 'string' ? draft[s.id] : ''; updateQuest(s.id); });
+  $('nick').value = store('gr-nick') || '';
+  $('err').textContent = ''; updateProg(); renderMine();
+}
+let delArmed = false;
+async function deleteMine(){
+  const b = $('mineDel');
+  if(!delArmed){ delArmed = true; b.textContent = '한 번 더 누르면 6개 모두 지워져요'; b.classList.add('armed'); return; }
+  b.disabled = true;
+  try{
+    await call('deleteMine', editing);
+    mineForget(editing); editing = null;
+    STAGES.forEach(s => { qta(s.id).value = ''; updateQuest(s.id); });
+    store('gr-draft', '{}'); updateProg(); renderMine();
+    $('savedText').innerHTML = '내 공략을 모두 지웠어요.';
+    $('saved').hidden = false; $('savedHome').focus();
+  }catch(e){ $('err').textContent = errText(e, '지우지 못했어요.'); renderMine(); }
+  finally{ b.disabled = false; }
+}
 function openWrite(){
   const open = !!BOOK.settings.open;
   $('wForm').hidden = !open; $('closedBox').hidden = open;
+  if(!open && editing) editing = null;
   if(!$('nick').value) $('nick').value = store('gr-nick') || '';
   $('wSeason').textContent = (BOOK.currentSeason || schoolYear(new Date())) + ' 시즌 공략으로 기록돼요';
   if(!$('quests').children.length) renderQuests();
+  renderMine();
   show('write');
 }
 let sending = false;
@@ -808,7 +879,7 @@ async function submit(ev){
   ev.preventDefault();
   if(sending) return;
   const name = $('rname').value.trim(), nick = $('nick').value.trim(), err = $('err');
-  if(!name){ err.textContent = '이름을 써 주세요. 선생님만 봐요.'; $('rname').focus(); return; }
+  if(!name && !editing){ err.textContent = '이름을 써 주세요. 선생님만 봐요.'; $('rname').focus(); return; }
   if(!nick){ err.textContent = '닉네임을 써 주세요.'; $('nick').focus(); return; }
   const a = answers();
   const missing = STAGES.filter(s => a[s.id].length < MIN_LEN);
@@ -821,17 +892,28 @@ async function submit(ev){
   sending = true; err.textContent = '';
   const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '저장하는 중…';
   try{
-    await call('submitAll', {name, nick, answers: a});
+    if(editing){
+      const r = await call('updateMine', editing, {nick, answers: a});
+      const m = mineList(); m.forEach(x => { if(x.t === editing) x.nick = nick; }); mineSave(m);
+      editing = null; stopEdit();
+      $('savedText').innerHTML = (r && r.changed) ? '고친 공략 ' + r.changed + '개를 저장했어요.<br>선생님이 다시 확인하면 공략집에 실려요.' : '바뀐 내용이 없어요.';
+      $('saved').hidden = false; $('savedHome').focus();
+      return;
+    }
+    const token = newToken();
+    await call('submitAll', {name, nick, answers: a, token});
+    mineSave(mineList().concat([{t: token, nick, season: seasonNow()}]));
     store('gr-nick', nick);
     store('gr-draft', '{}');
     $('rname').value = '';
     STAGES.forEach(s => { qta(s.id).value = ''; updateQuest(s.id); });
-    updateProg();
+    updateProg(); renderMine();
+    $('savedText').innerHTML = '공략 6개가 저장됐어요.<br>선생님이 확인하면 공략집에 실려요.<br><small>이 기기에서는 제보 기간 동안 [내 공략 고치기]로 고칠 수 있어요.</small>';
     $('saved').hidden = false; $('savedHome').focus();
   }catch(e){
     err.textContent = (e && e.message) ? e.message : '저장하지 못했어요. 잠시 후 다시 눌러 주세요.';
   }finally{
-    sending = false; btn.disabled = false; btn.textContent = '공략 6개 저장하기';
+    sending = false; btn.disabled = false; renderMine();
   }
 }
 
@@ -979,11 +1061,17 @@ function demoAdminPosts(){
   ].forEach((w, i) => DEMO_ADMIN.push(Object.assign({id: 'w' + i, status: '대기', season: 2026, time: Date.now() - i * 60000}, w)));
   return DEMO_ADMIN;
 }
+const DEMO_MINE = {};
 const DEMO_API = {
-  submitAll: () => ({ok: true}),
+  submitAll: d => { if(d.token) DEMO_MINE[d.token] = {nick: d.nick, answers: Object.assign({}, d.answers)}; return {ok: true}; },
   getBook: () => ({settings: Object.assign({}, BOOK.settings), stages: stagePayload(),
     posts: demoAdminPosts().filter(p => p.status === '승인').map(p => ({id: p.id, season: p.season, stage: p.stage, nick: p.nick, text: p.text}))}),
   adminList: () => ({settings: Object.assign({}, BOOK.settings), stages: stagePayload(), posts: demoAdminPosts().map(p => Object.assign({}, p)), url: DEMO_URL}),
+  adminEditPost: (id, d) => { const p = demoAdminPosts().find(x => x.id === id); const nick = String(d.nick || '').trim(), text = String(d.text || '').trim(); if(!nick || !text) throw new Error('닉네임과 내용을 써 주세요.'); if(p){ p.nick = nick; p.text = text; } return {ok: true, nick, text}; },
+  adminDeletePost: id => { DEMO_ADMIN = demoAdminPosts().filter(x => x.id !== id); return {ok: true}; },
+  myPosts: t => { const d = DEMO_MINE[t]; return d ? {found: true, nick: d.nick, posts: STAGES.map(s => ({stage: s.id, text: d.answers[s.id] || '', status: '대기'}))} : {found: false}; },
+  updateMine: (t, d) => { const m = DEMO_MINE[t]; if(!m) throw new Error('고칠 공략을 찾을 수 없어요.'); let n = 0; STAGES.forEach(s => { if((d.answers[s.id] || '') !== m.answers[s.id] || d.nick !== m.nick) n++; }); m.nick = d.nick; m.answers = Object.assign({}, d.answers); return {ok: true, changed: n}; },
+  deleteMine: t => { delete DEMO_MINE[t]; return {ok: true}; },
   adminSetStatus: (id, st) => { const p = demoAdminPosts().find(x => x.id === id); if(p) p.status = st; return {ok: true}; },
   adminApproveAllWaiting: () => { let n = 0; demoAdminPosts().forEach(p => { if(p.status === '대기'){ p.status = '승인'; n++; } }); return {count: n}; },
   adminSetOpen: b => { BOOK.settings.open = !!b; return {open: !!b}; },
@@ -1092,8 +1180,41 @@ function renderAdminList(){
       b.addEventListener('click', () => setStatusA(p, to, b));
       acts.appendChild(b);
     });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'minibtn del'; del.textContent = '삭제';
+    del.addEventListener('click', () => deleteA(p, del));
+    const ed = document.createElement('button');
+    ed.type = 'button'; ed.className = 'minibtn'; ed.textContent = '수정';
+    ed.addEventListener('click', () => editA(p, c));
+    acts.prepend(ed); acts.prepend(del);
     box.appendChild(c);
   });
+}
+function editA(p, card){
+  const t = card.querySelector('.atext'), acts = card.querySelector('.aacts');
+  const f = document.createElement('div'); f.className = 'aedit';
+  f.innerHTML = '<input class="field" maxlength="20" aria-label="닉네임"><textarea class="field" maxlength="300" aria-label="내용"></textarea>'
+    + '<div class="aacts"><button type="button" class="minibtn">취소</button><button type="button" class="minibtn ok">저장</button></div>';
+  const [nk, tx] = f.querySelectorAll('.field');
+  nk.value = p.nick; tx.value = p.text;
+  t.replaceWith(f); acts.hidden = true; tx.focus();
+  const [cancel, save] = f.querySelectorAll('button');
+  cancel.addEventListener('click', () => renderAdminList());
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try{
+      const r = await call('adminEditPost', p.id, {nick: nk.value, text: tx.value});
+      p.nick = r.nick; p.text = r.text; optDirty = true; msg('oMsg', '수정했어요.', true); renderAdminList();
+    }catch(e){ msg('oMsg', errText(e, '수정하지 못했어요.')); save.disabled = false; }
+  });
+}
+async function deleteA(p, btn){
+  if(!btn.classList.contains('armed')){ btn.classList.add('armed'); btn.textContent = '한 번 더 누르면 삭제'; return; }
+  btn.disabled = true;
+  try{
+    await call('adminDeletePost', p.id);
+    ADMIN.posts = ADMIN.posts.filter(x => x !== p); optDirty = true; msg('oMsg', '삭제했어요.', true); renderAdminList();
+  }catch(e){ msg('oMsg', errText(e, '삭제하지 못했어요.')); btn.disabled = false; }
 }
 async function setStatusA(p, to, btn){
   btn.disabled = true;
@@ -1259,6 +1380,9 @@ $('prevStage').addEventListener('click', () => openStage(STAGES[stageIdx(curStag
 $('nextStage').addEventListener('click', () => openStage(STAGES[stageIdx(curStage) + 1].id));
 document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => { show('home'); }));
 $('wForm').addEventListener('submit', submit);
+$('mineEdit').addEventListener('click', startEdit);
+$('mineCancel').addEventListener('click', stopEdit);
+$('mineDel').addEventListener('click', deleteMine);
 $('pNext').addEventListener('click', pNext);
 $('pPrev').addEventListener('click', pPrev);
 $('pClose').addEventListener('click', closePresent);
@@ -1304,7 +1428,6 @@ $('infoForm').addEventListener('submit', async ev => {
   try{ await saveSettings(d); msg('iMsg', '저장했어요.', true); }
   catch(e){ msg('iMsg', errText(e, '저장하지 못했어요.')); }
 });
-$('reWizard').addEventListener('click', () => openWizard(false));
 $('pFile').addEventListener('change', onPhotoFile);
 $('pSave').addEventListener('click', () => { if(photoChoice) savePhoto(photoChoice); });
 $('pDel').addEventListener('click', () => savePhoto(''));
@@ -1331,7 +1454,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 시트 코드(Code.gs)가 이 버전보다 낮으면 선생님에게만 업데이트 안내를 띄움
-const NEED_CODE = 1;
+const NEED_CODE = 2;
 function codeNotice(){
   if(!BOOK.isOwner || (BOOK.codeVersion || 1) >= NEED_CODE) return;
   const n = document.createElement('div');
