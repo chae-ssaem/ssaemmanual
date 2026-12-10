@@ -767,9 +767,7 @@ function openStage(id, keepScroll){
   list.forEach(p => {
     const e = document.createElement('article');
     e.className = 'px entry';
-    e.innerHTML = '<span class="speaker"></span><span class="schip"></span><p></p>';
-    e.querySelector('.schip').textContent = p.season ? p.season + ' 시즌' : '';
-    e.querySelector('.schip').hidden = !p.season;
+    e.innerHTML = '<span class="speaker"></span><p></p>';   // 시즌 표시는 위쪽 탭에 있으니 카드엔 생략 (발표 모드에서만 보임)
     const rn = stageNames ? realName(p) : '';
     e.querySelector('.speaker').textContent = rn ? p.nick + ' (' + rn + ')' : p.nick;
     if(rn) e.querySelector('.speaker').title = p.nick + ' (' + rn + ')';
