@@ -116,7 +116,10 @@ h1{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(32px,4.
 .shead h2{margin:4px 0 0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(30px,4.4vw,44px);line-height:1.1}
 .shead .lv{font-size:11px}
 .shead .cnt{margin-left:auto;font-size:14px;padding:4px 12px;flex:none}
-.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:44px 28px;align-items:start;padding-top:20px;margin-bottom:28px}
+.shead .snames{margin-left:auto;font-size:14px;flex:none}
+.shead .snames:not([hidden])+.cnt{margin-left:14px}
+/* 카드 길이에 맞춰 빈틈없이 쌓기: 줄 높이를 4px로 잘게 나누고 카드마다 필요한 칸 수만큼 차지 */
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));grid-auto-rows:4px;column-gap:28px;row-gap:0;align-items:start;padding-top:20px;margin-bottom:28px}
 .entry{margin:0;padding:26px 22px 18px;position:relative}
 .entry p{margin:0;font-size:17px;line-height:1.65;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
 /* 선생님 계정: 공략 카드를 눌러 바로 수정 */
@@ -370,6 +373,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
     <div class="shead">
       <div class="badge" id="sBadge" aria-hidden="true"></div>
       <div><div class="lv pixel" id="sLv"></div><h2 id="sTitle"></h2></div>
+      <label class="tg snames" id="sNamesBox" hidden><input type="checkbox" id="sNames"> 실명 보기</label>
       <span class="cnt" id="sCnt"></span>
     </div>
     <div class="seasons" id="stageSeasons" role="tablist" aria-label="시즌 고르기"></div>
@@ -749,6 +753,8 @@ function openStage(id, keepScroll){
   $('sTitle').textContent = sTitle(s);
   $('sCnt').textContent = '공략 ' + list.length + '개';
   $('stagePresent').disabled = !BOOK.posts.some(p => p.stage === id);
+  $('sNamesBox').hidden = !BOOK.isOwner;
+  $('sNames').checked = stageNames;
   renderSeasonTabs('stageSeasons', () => openStage(curStage, true));
   const box = $('entries');
   box.innerHTML = '';
@@ -764,7 +770,9 @@ function openStage(id, keepScroll){
     e.innerHTML = '<span class="speaker"></span><span class="schip"></span><p></p>';
     e.querySelector('.schip').textContent = p.season ? p.season + ' 시즌' : '';
     e.querySelector('.schip').hidden = !p.season;
-    e.querySelector('.speaker').textContent = p.nick;
+    const rn = stageNames ? realName(p) : '';
+    e.querySelector('.speaker').textContent = rn ? p.nick + ' (' + rn + ')' : p.nick;
+    if(rn) e.querySelector('.speaker').title = p.nick + ' (' + rn + ')';
     e.querySelector('.speaker').style.background = 'var(--c-' + id + ')';
     e.querySelector('p').textContent = p.text;
     if(BOOK.isOwner){
@@ -782,9 +790,25 @@ function openStage(id, keepScroll){
   if(next) $('nextStage').textContent = sTitle(next) + ' ▶';
   const y = window.scrollY;
   show('stage');
+  layoutEntries();
   if(keepScroll) window.scrollTo(0, y);
 }
 
+/* 스테이지 화면 '실명 보기' (선생님 계정만). 켤 때마다 시트에서 실명을 새로 받아 옴. 새로고침하면 꺼짐 */
+let stageNames = false, NAME_MAP = {};
+function realName(p){ return NAME_MAP['i:' + p.id] || NAME_MAP['t:' + p.nick + '|' + p.text] || ''; }
+async function toggleStageNames(){
+  const box = $('sNames');
+  if(!box.checked){ stageNames = false; openStage(curStage, true); return; }
+  box.disabled = true;
+  try{
+    const r = await call('adminList');
+    NAME_MAP = {};
+    (r.posts || []).forEach(x => { NAME_MAP['i:' + x.id] = x.name; NAME_MAP['t:' + x.nick + '|' + x.text] = x.name; });
+    stageNames = true;
+  }catch(e){ stageNames = false; }
+  finally{ box.disabled = false; openStage(curStage, true); }
+}
 function editEntry(p, card){
   if(card.classList.contains('editing')) return;
   openStage(curStage, true);   // 다른 카드에서 고치던 건 닫기
@@ -823,6 +847,17 @@ function editEntry(p, card){
     }catch(e){ say(errText(e, '삭제하지 못했어요.')); save.disabled = del.disabled = false; }
   });
 }
+
+const ENTRY_GAP = 44;   // 카드 사이 세로 간격 (말풍선 이름표 자리 포함)
+const entryRO = ('ResizeObserver' in window) ? new ResizeObserver(list => list.forEach(x => fitEntry(x.target))) : null;
+function fitEntry(e){
+  const h = e.getBoundingClientRect().height;
+  if(h) e.style.gridRowEnd = 'span ' + Math.ceil((h + ENTRY_GAP) / 4);
+}
+function layoutEntries(){
+  Array.from($('entries').children).forEach(e => { fitEntry(e); if(entryRO) entryRO.observe(e); });
+}
+window.addEventListener('resize', () => { if(!$('stage').hidden) layoutEntries(); });
 
 /* 제보 — 6개 스테이지 모두 필수 */
 const MIN_LEN = 5;
@@ -1439,6 +1474,7 @@ $('nextStage').addEventListener('click', () => openStage(STAGES[stageIdx(curStag
 document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => { show('home'); }));
 $('wForm').addEventListener('submit', submit);
 $('mineEdit').addEventListener('click', startEdit);
+$('sNames').addEventListener('change', toggleStageNames);
 $('mineCancel').addEventListener('click', stopEdit);
 $('mineDel').addEventListener('click', deleteMine);
 $('pNext').addEventListener('click', pNext);
