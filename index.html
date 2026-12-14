@@ -106,6 +106,8 @@ h1{margin:0;font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(32px,4.
 #homeDialog .dnext{position:absolute;right:16px;bottom:12px;margin:0}
 @keyframes blink{50%{opacity:0}}
 .credit{margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.credit #fbLogin{font-size:12px;opacity:.7}
+.fbimport{margin-top:22px;padding-top:18px;border-top:3px dashed var(--ink);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .madeby{font-size:13px;color:var(--ink);opacity:.8}
 
 /* 스테이지 */
@@ -365,6 +367,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
     </div>
     <footer class="credit">
       <button class="gearbtn" type="button" id="gearBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#3B3355" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>설정</button>
+      <button class="minibtn" type="button" id="fbLogin" hidden>선생님 로그인</button>
       <span class="madeby pixel">made by CHAESSAEM</span>
     </footer>
   </main>
@@ -484,6 +487,11 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
           <p class="amsg" id="iMsg" role="status"></p>
           <div class="savebar"><button class="pxbtn pink sm" type="submit">저장하기</button></div>
         </form>
+        <div class="fbimport" id="fbImport" hidden>
+          <span class="lbl">예전 공략 가져오기 <small>구글 시트 [공략 제보] 탭을 CSV로 내려받아 올려 주세요. 같은 파일을 다시 올려도 겹치지 않아요.</small></span>
+          <label class="minibtn filebtn">CSV 파일 고르기<input type="file" id="fbCsv" accept=".csv,text/csv"></label>
+          <p class="amsg" id="fbMsg" role="status"></p>
+        </div>
       </section>
       <section data-pane="stages" hidden>
         <p class="wizsub" style="margin-top:0">이름·질문·예시를 바꾸면 학생 화면에 바로 반영돼요. 스테이지 수와 아이콘·색은 고정이에요.</p>
@@ -494,7 +502,7 @@ textarea.field{resize:vertical;min-height:150px;line-height:1.6}
         </form>
       </section>
     </div>
-    <div class="winfoot" id="optFoot"><span>학생용 주소</span><code id="oUrl"></code><button class="minibtn" type="button" id="oCopy">복사</button></div>
+    <div class="winfoot" id="optFoot"><span>학생용 주소</span><code id="oUrl"></code><button class="minibtn" type="button" id="oCopy">복사</button><button class="minibtn" type="button" id="fbLogout" hidden>로그아웃</button></div>
   </div>
 </div>
 
@@ -614,6 +622,391 @@ const $ = id => document.getElementById(id);
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let BOOK = null;
+
+/* ───────── 파이어베이스 모드 (주소에 ?b=공략집ID 가 있을 때) ─────────
+   books/{id}            : 설정·스테이지·사진·시즌 목록 (누구나 읽기, 선생님만 쓰기)
+   books/{id}/public/{시즌} : 승인된 글 모음 (화면은 이것만 읽어서 빠름)
+   books/{id}/posts/{글}  : 학생이 쓴 원본 (선생님 + 쓴 기기만 읽기)
+   books/{id}/private/{글}: 실명 (선생님만 읽기) */
+const FB_CONFIG = {
+  apiKey: 'AIzaSyBq4HJLz6r_6o0qwP5jXuiu_lRRk-AhNlw',
+  authDomain: 'ssaemmanual-d4073.firebaseapp.com',
+  projectId: 'ssaemmanual-d4073',
+  storageBucket: 'ssaemmanual-d4073.firebasestorage.app',
+  messagingSenderId: '408610052633',
+  appId: '1:408610052633:web:066c7ed7b292f1b6afe888'
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const FB_BOOK = (new URLSearchParams(location.search).get('b') || '').trim();
+const IS_FB = !IS_GAS && /^[A-Za-z0-9_-]{2,40}$/.test(FB_BOOK);
+const FB = { all: null };
+const FB_STAGES = ['charm', 'like', 'warn', 'tips', 'memory', 'cheer'];
+const FB_ST = { wait: '대기', ok: '승인', no: '반려' };
+const FB_PHOTO_MAX = 48000;
+
+function fbClean(v, max){ return String(v == null ? '' : v).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max); }
+function fbDefaults(subject){
+  const homeroom = !String(subject || '').trim();
+  return {
+    charm: { title: '숨겨진 장점', q: '선생님의 장점이나 매력은?',
+      ph: homeroom ? '예) 우리 반 일이라면 사소한 것까지 끝까지 챙겨 주심' : '예) 설명이 귀에 쏙쏙 들어와서 어려운 내용도 이해됨' },
+    like: { title: '호감도 올리는 법', q: '이럴 때 선생님이 기뻐하세요',
+      ph: homeroom ? '예) 아침 조회 때 인사 크게 하면 하루 종일 기분 좋으심' : '예) 수업 시작 전에 준비물 챙겨 놓고 기다리면 엄청 좋아하심' },
+    warn: { title: '사용 시 주의사항', q: '이것만은 조심해!',
+      ph: homeroom ? '예) 청소 당번 몰래 빠지면 종례 때 바로 들킴' : '예) 활동지에 이름 안 쓰면 주인 찾기 대작전이 열림' },
+    tips: homeroom
+      ? { title: '학교생활 생존 팁', q: '학교생활에서 살아남는 꿀팁은?', ph: '예) 아침 조회 전에만 와 있으면 하루가 평화로움' }
+      : { title: String(subject).trim() + ' 수업·시험 생존 팁', q: '수업과 시험에서 살아남는 꿀팁은?', ph: '예) 시험 전엔 수업 시간에 한 활동지만 다시 봐도 든든함' },
+    memory: homeroom
+      ? { title: '기억에 남는 순간', q: '올해 가장 기억에 남는 순간은?', ph: '예) 체육대회 날 우리 반이 다 같이 목이 터져라 응원하던 순간' }
+      : { title: '기억에 남는 수업', q: '가장 기억에 남는 수업은?', ph: '예) 모둠 활동에서 우리 모둠 의견이 진짜로 채택됐던 날' },
+    cheer: { title: '선배의 응원 한마디', q: '후배들에게 한마디!', ph: '예) 처음엔 낯설어도 1년 뒤엔 너도 공략집 쓰고 있을 거야' }
+  };
+}
+function fbSettings(){
+  const s = (FB.book && FB.book.settings) || {};
+  return { teacherName: s.teacherName || '', subject: s.subject || '', job: s.job || '', place: s.place || '',
+    skill: s.skill || '', line: s.line || '', open: s.open === true };
+}
+function fbStageList(){
+  const def = fbDefaults(fbSettings().subject), got = {};
+  ((FB.book && FB.book.stages) || []).forEach(x => { if(x && FB_STAGES.includes(x.id)) got[x.id] = x; });
+  return FB_STAGES.map(k => { const g = got[k] || {};
+    return { id: k, title: g.title || def[k].title, q: g.q || def[k].q, ph: g.ph || def[k].ph }; });
+}
+const fbBookRef = () => FB.fs.doc(FB.db, 'books', FB_BOOK);
+const fbCol = name => FB.fs.collection(FB.db, 'books', FB_BOOK, name);
+const fbDoc = (name, id) => FB.fs.doc(FB.db, 'books', FB_BOOK, name, String(id));
+const fbUrl = () => location.origin + location.pathname + '?b=' + encodeURIComponent(FB_BOOK);
+function fbIsOwner(){ return !!(FB.user && !FB.user.isAnonymous && FB.book && FB.book.ownerUid === FB.user.uid); }
+function fbNeedOwner(){ if(!fbIsOwner()) throw new Error('선생님 계정으로 로그인해 주세요.'); }
+
+async function fbInit(){
+  const [a, au, fs] = await Promise.all([
+    import(FB_SDK + 'firebase-app.js'), import(FB_SDK + 'firebase-auth.js'), import(FB_SDK + 'firebase-firestore.js')]);
+  FB.au = au; FB.fs = fs;
+  FB.app = a.initializeApp(FB_CONFIG);
+  FB.auth = au.getAuth(FB.app);
+  FB.db = fs.getFirestore(FB.app);
+  FB.user = await new Promise(res => { const off = au.onAuthStateChanged(FB.auth, u => { off(); res(u); }); });
+}
+async function fbLoadBook(){
+  const s = await FB.fs.getDoc(fbBookRef());
+  FB.book = s.exists() ? s.data() : null;
+  return FB.book;
+}
+async function fbAnon(){
+  if(FB.user) return FB.user;
+  const c = await FB.au.signInAnonymously(FB.auth);
+  return (FB.user = c.user);
+}
+// 선생님(관리자)용: 원본 글 + 실명 모두 읽기
+async function fbLoadAll(){
+  const [ps, pv] = await Promise.all([FB.fs.getDocs(fbCol('posts')), FB.fs.getDocs(fbCol('private'))]);
+  const names = {};
+  pv.forEach(d => { names[d.id] = d.data().name || ''; });
+  FB.all = new Map();
+  ps.forEach(d => { const x = d.data();
+    FB.all.set(d.id, { id: d.id, season: x.season || 0, stage: x.stage, nick: x.nick || '', text: x.text || '',
+      status: x.status || FB_ST.wait, name: names[d.id] || '', time: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); });
+  return FB.all;
+}
+// 승인된 글 모음(public/{시즌})을 원본에 맞춰 다시 씀
+async function fbSyncPublic(seasons){
+  const all = Array.from(FB.all.values());
+  const withOk = Array.from(new Set(all.filter(p => p.status === FB_ST.ok).map(p => p.season))).sort((a, b) => b - a);
+  const target = new Set(seasons || all.map(p => p.season).concat((FB.book && FB.book.seasons) || []));
+  const batch = FB.fs.writeBatch(FB.db);
+  target.forEach(s => {
+    const list = all.filter(p => p.season === s && p.status === FB_ST.ok).sort((a, b) => a.time - b.time)
+      .map(p => ({ id: p.id, stage: p.stage, nick: p.nick, text: p.text }));
+    batch.set(fbDoc('public', s), { posts: list, updatedAt: FB.fs.serverTimestamp() });
+  });
+  batch.update(fbBookRef(), { seasons: withOk });
+  await batch.commit();
+  FB.book.seasons = withOk;
+}
+async function fbAllReady(){ if(!FB.all) await fbLoadAll(); return FB.all; }
+async function fbMine(token){
+  const b = await fbLoadBook();
+  if(!b || !b.settings || b.settings.open !== true) throw new Error('지금은 공략 제보 기간이 아니라 고치거나 지울 수 없어요.');
+  const u = await fbAnon();
+  const q = FB.fs.query(fbCol('posts'), FB.fs.where('authorUid', '==', u.uid), FB.fs.where('group', '==', String(token || '')));
+  const s = await FB.fs.getDocs(q);
+  return s.docs.map(d => Object.assign({ id: d.id, ref: d.ref }, d.data()));
+}
+function fbParseCsv(text){
+  const rows = []; let row = [], cell = '', q = false;
+  text = String(text).replace(/^﻿/, '');
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if(c === '"') q = true;
+    else if(c === ','){ row.push(cell); cell = ''; }
+    else if(c === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if(c !== '\r') cell += c;
+  }
+  if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+function fbParseTime(s){
+  s = String(s || '').trim();
+  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*?(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+  if(!m) return 0;
+  let h = parseInt(m[5], 10);
+  if(/오후|PM/i.test(m[4] || '') && h < 12) h += 12;
+  if(/오전|AM/i.test(m[4] || '') && h === 12) h = 0;
+  return new Date(+m[1], +m[2] - 1, +m[3], h, +m[6], +(m[7] || 0)).getTime();
+}
+
+const FB_API = {
+  async getBook(){
+    await fbLoadBook();
+    const cur = schoolYear(new Date());
+    if(!FB.book) return { settings: fbSettings(), stages: fbStageList(), posts: [], photo: '', currentSeason: cur, codeVersion: 99, isOwner: false, url: '' };
+    const seasons = FB.book.seasons || [];
+    const snaps = await Promise.all(seasons.map(s => FB.fs.getDoc(fbDoc('public', s))));
+    const posts = [];
+    snaps.forEach((sn, i) => { if(sn.exists()) (sn.data().posts || []).forEach(p =>
+      posts.push({ id: p.id, season: seasons[i], stage: p.stage, nick: p.nick, text: p.text })); });
+    posts.sort((a, b) => b.season - a.season);
+    return { settings: fbSettings(), stages: fbStageList(), posts, photo: FB.book.photo || '', currentSeason: cur,
+      codeVersion: 99, isOwner: fbIsOwner(), url: fbIsOwner() ? fbUrl() : '' };
+  },
+  async submitAll(p){
+    const b = await fbLoadBook();
+    if(!b || !b.settings || b.settings.open !== true) throw new Error('지금은 공략 제보를 받지 않아요.');
+    p = p || {};
+    const name = fbClean(p.name, 20), nick = fbClean(p.nick, 20);
+    if(!name) throw new Error('이름을 써 주세요.');
+    if(!nick) throw new Error('닉네임을 써 주세요.');
+    const stages = fbStageList(), texts = {};
+    stages.forEach(st => { const t = fbClean((p.answers || {})[st.id], 300);
+      if(t.length < 5) throw new Error('「' + st.title + '」 공략을 조금만 더 자세히 써 주세요.'); texts[st.id] = t; });
+    const u = await fbAnon();
+    const season = schoolYear(new Date()), group = String(p.token || Math.random().toString(36).slice(2));
+    const batch = FB.fs.writeBatch(FB.db);
+    stages.forEach(st => {
+      const ref = FB.fs.doc(fbCol('posts'));
+      batch.set(ref, { season, stage: st.id, nick, text: texts[st.id], status: FB_ST.wait, at: FB.fs.serverTimestamp(), authorUid: u.uid, group });
+      batch.set(fbDoc('private', ref.id), { name, authorUid: u.uid });
+    });
+    await batch.commit();
+    return { ok: true, count: stages.length };
+  },
+  async myPosts(token){
+    const rows = await fbMine(token);
+    if(!rows.length) return { found: false };
+    return { found: true, nick: rows[0].nick, season: rows[0].season, posts: rows.map(r => ({ stage: r.stage, text: r.text, status: r.status })) };
+  },
+  async updateMine(token, d){
+    d = d || {};
+    const nick = fbClean(d.nick, 20);
+    if(!nick) throw new Error('닉네임을 써 주세요.');
+    const rows = await fbMine(token);
+    if(!rows.length) throw new Error('고칠 공략을 찾을 수 없어요.');
+    const batch = FB.fs.writeBatch(FB.db); let changed = 0;
+    rows.forEach(r => {
+      const t = Object.prototype.hasOwnProperty.call(d.answers || {}, r.stage) ? fbClean(d.answers[r.stage], 300) : r.text;
+      if(t.length < 5) throw new Error('공략을 조금만 더 자세히 써 주세요.');
+      if(t === r.text && nick === r.nick) return;
+      batch.update(r.ref, { nick, text: t, status: FB_ST.wait }); changed++;   // 고친 글은 다시 대기
+    });
+    if(changed) await batch.commit();
+    return { ok: true, changed };
+  },
+  async deleteMine(token){
+    const rows = await fbMine(token);
+    if(!rows.length) throw new Error('지울 공략을 찾을 수 없어요.');
+    const batch = FB.fs.writeBatch(FB.db);
+    rows.forEach(r => { batch.delete(r.ref); batch.delete(fbDoc('private', r.id)); });
+    await batch.commit();
+    return { ok: true, count: rows.length };
+  },
+  async adminList(){
+    fbNeedOwner();
+    await fbLoadAll();
+    await fbSyncPublic(null);   // 학생이 고치거나 지운 글을 공개 모음에도 반영
+    const posts = Array.from(FB.all.values()).sort((a, b) => a.time - b.time)
+      .map(p => ({ id: p.id, season: p.season, stage: p.stage, name: p.name, nick: p.nick, text: p.text, status: p.status, time: p.time }));
+    return { settings: fbSettings(), stages: fbStageList(), posts, photo: FB.book.photo || '', url: fbUrl() };
+  },
+  async adminSetStatus(id, status){
+    fbNeedOwner();
+    if(![FB_ST.wait, FB_ST.ok, FB_ST.no].includes(status)) throw new Error('잘못된 상태예요.');
+    const all = await fbAllReady(), p = all.get(id);
+    if(!p) throw new Error('글을 찾을 수 없어요. 새로고침해 주세요.');
+    await FB.fs.updateDoc(fbDoc('posts', id), { status });
+    p.status = status;
+    await fbSyncPublic([p.season]);
+    return { ok: true };
+  },
+  async adminApproveAllWaiting(){
+    fbNeedOwner();
+    const all = await fbAllReady();
+    const list = Array.from(all.values()).filter(p => p.status === FB_ST.wait);
+    for(let i = 0; i < list.length; i += 400){
+      const batch = FB.fs.writeBatch(FB.db);
+      list.slice(i, i + 400).forEach(p => batch.update(fbDoc('posts', p.id), { status: FB_ST.ok }));
+      await batch.commit();
+    }
+    list.forEach(p => { p.status = FB_ST.ok; });
+    if(list.length) await fbSyncPublic(Array.from(new Set(list.map(p => p.season))));
+    return { count: list.length };
+  },
+  async adminSetOpen(open){
+    fbNeedOwner();
+    await FB.fs.updateDoc(fbBookRef(), { 'settings.open': !!open });
+    FB.book.settings.open = !!open;
+    return { open: !!open };
+  },
+  async adminSaveSettings(data){
+    fbNeedOwner();
+    data = data || {};
+    const name = fbClean(data.teacherName, 20);
+    if(!name) throw new Error('선생님 호칭을 써 주세요.');
+    const subject = data.homeroom ? '' : fbClean(data.subject, 20);
+    if(!data.homeroom && !subject) throw new Error('과목을 써 주세요. 담임 공략집이면 [담임 선생님]을 골라 주세요.');
+    const before = fbSettings(), curStages = fbStageList();
+    const settings = { teacherName: name, subject, job: fbClean(data.job, 30), place: fbClean(data.place, 30),
+      skill: fbClean(data.skill, 30), line: fbClean(data.line, 60), open: !!data.open };
+    // 과목·담임이 바뀌면 기본 문구 그대로인 스테이지만 새 기본값으로
+    const oldDef = fbDefaults(before.subject), newDef = fbDefaults(subject);
+    const stages = curStages.map(cur => {
+      const isDefault = [oldDef[cur.id], fbDefaults('')[cur.id], fbDefaults('국어')[cur.id]].some(d => d.q === cur.q && d.ph === cur.ph) || !cur.title.trim();
+      return isDefault ? Object.assign({ id: cur.id }, newDef[cur.id]) : cur;
+    });
+    await FB.fs.updateDoc(fbBookRef(), { settings, stages });
+    FB.book.settings = settings; FB.book.stages = stages;
+    return { settings: fbSettings(), stages: fbStageList() };
+  },
+  async adminSaveStages(list){
+    fbNeedOwner();
+    const byId = {};
+    (list || []).forEach(x => { if(x && FB_STAGES.includes(x.id)) byId[x.id] = x; });
+    const stages = fbStageList().map((cur, i) => {
+      const x = byId[cur.id]; if(!x) return cur;
+      const title = fbClean(x.title, 30), q = fbClean(x.q, 60), ph = fbClean(x.ph, 80);
+      if(!title || !q) throw new Error((i + 1) + '번 스테이지의 이름과 질문은 비울 수 없어요.');
+      return { id: cur.id, title, q, ph };
+    });
+    await FB.fs.updateDoc(fbBookRef(), { stages });
+    FB.book.stages = stages;
+    return { stages: fbStageList() };
+  },
+  async adminSavePhoto(dataUrl){
+    fbNeedOwner();
+    dataUrl = String(dataUrl || '');
+    if(dataUrl && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(dataUrl)) throw new Error('사진 형식이 올바르지 않아요.');
+    if(dataUrl.length > FB_PHOTO_MAX) throw new Error('사진이 너무 커요. 다른 사진으로 해 주세요.');
+    await FB.fs.updateDoc(fbBookRef(), { photo: dataUrl });
+    FB.book.photo = dataUrl;
+    return { photo: dataUrl };
+  },
+  async adminEditPost(id, d){
+    fbNeedOwner();
+    d = d || {};
+    const nick = fbClean(d.nick, 20), text = fbClean(d.text, 300);
+    if(!nick) throw new Error('닉네임을 써 주세요.');
+    if(!text) throw new Error('내용을 써 주세요.');
+    const all = await fbAllReady(), p = all.get(id);
+    if(!p) throw new Error('글을 찾을 수 없어요. 새로고침해 주세요.');
+    await FB.fs.updateDoc(fbDoc('posts', id), { nick, text });
+    p.nick = nick; p.text = text;
+    if(p.status === FB_ST.ok) await fbSyncPublic([p.season]);
+    return { ok: true, nick, text };
+  },
+  async adminDeletePost(id){
+    fbNeedOwner();
+    const all = await fbAllReady(), p = all.get(id);
+    const batch = FB.fs.writeBatch(FB.db);
+    batch.delete(fbDoc('posts', id)); batch.delete(fbDoc('private', id));
+    await batch.commit();
+    if(p){ all.delete(id); if(p.status === FB_ST.ok) await fbSyncPublic([p.season]); }
+    return { ok: true };
+  },
+  // 구글 시트 [공략 제보] 탭을 CSV로 내려받은 파일을 그대로 옮김 (같은 파일을 다시 올려도 중복되지 않음)
+  async adminImportCsv(text){
+    fbNeedOwner();
+    const rows = fbParseCsv(text);
+    if(rows.length < 2) throw new Error('CSV에 글이 없어요.');
+    const head = rows[0].map(h => String(h).trim());
+    const col = (...keys) => head.findIndex(h => keys.some(k => h.indexOf(k) === 0));
+    const ix = { id: col('ID'), time: col('제보 시각'), season: col('시즌'), stage: col('스테이지'), name: col('이름'),
+      nick: col('닉네임'), text: col('내용'), status: col('상태') };
+    if(ix.stage < 0 || ix.nick < 0 || ix.text < 0) throw new Error('[공략 제보] 탭을 CSV로 내려받은 파일인지 확인해 주세요.');
+    const uid = FB.user.uid, items = [];
+    rows.slice(1).forEach((r, i) => {
+      const get = k => ix[k] >= 0 ? String(r[ix[k]] == null ? '' : r[ix[k]]).trim() : '';
+      const m = get('stage').match(/^\s*(\d)/), stage = m ? FB_STAGES[parseInt(m[1], 10) - 1] : '';
+      const txt = fbClean(get('text'), 300), nick = fbClean(get('nick'), 20) || '선배';
+      if(!stage || !txt) return;
+      const t = fbParseTime(get('time')) || (Date.now() - 1e6 + i);
+      const season = parseInt(get('season'), 10) || schoolYear(new Date(t));
+      const st = [FB_ST.wait, FB_ST.ok, FB_ST.no].includes(get('status')) ? get('status') : FB_ST.wait;
+      const id = 'sheet_' + (get('id').replace(/[^A-Za-z0-9_-]/g, '') || ('r' + i));
+      items.push({ id, data: { season, stage, nick, text: txt, status: st, at: FB.fs.Timestamp.fromMillis(t + (i % 1000)),
+        authorUid: uid, group: 'sheet:' + get('time') + '|' + get('name') }, name: fbClean(get('name'), 20) });
+    });
+    if(!items.length) throw new Error('옮길 글을 찾지 못했어요.');
+    for(let i = 0; i < items.length; i += 200){
+      const batch = FB.fs.writeBatch(FB.db);
+      items.slice(i, i + 200).forEach(x => {
+        batch.set(fbDoc('posts', x.id), x.data);
+        batch.set(fbDoc('private', x.id), { name: x.name || '-', authorUid: uid });
+      });
+      await batch.commit();
+    }
+    await fbLoadAll();
+    await fbSyncPublic(null);
+    return { count: items.length };
+  }
+};
+function fbErr(e){
+  const c = (e && e.code) || '';
+  if(c === 'permission-denied') return new Error('권한이 없어요. 제보 기간이 끝났거나, 선생님 로그인이 필요해요.');
+  if(c === 'unavailable' || c === 'deadline-exceeded') return new Error('인터넷 연결을 확인하고 다시 시도해 주세요.');
+  if(c && c.indexOf('auth/') === 0) return new Error('로그인하지 못했어요. 다시 시도해 주세요.');
+  return e instanceof Error ? e : new Error(String(e));
+}
+async function fbLogin(){
+  try{
+    await FB.au.signInWithPopup(FB.auth, new FB.au.GoogleAuthProvider());
+    location.reload();
+  }catch(e){ if(e && e.code !== 'auth/popup-closed-by-user') alertBox('로그인하지 못했어요. 다시 시도해 주세요.'); }
+}
+async function fbLogout(){ try{ await FB.au.signOut(FB.auth); }catch(e){} location.reload(); }
+function alertBox(t){ const n = $('notReady'); n.querySelector('.px').textContent = t; n.hidden = false; setTimeout(() => { n.hidden = true; }, 2600); }
+async function fbStart(){
+  try{
+    await fbInit();
+    await fbLoadBook();
+    // 처음: 만든 사람(규칙에 적은 메일)이 로그인해 있으면 빈 공략집을 만들고 마법사로
+    if(!FB.book && FB.user && !FB.user.isAnonymous){
+      try{
+        await FB.fs.setDoc(fbBookRef(), { ownerUid: FB.user.uid, settings: { teacherName: '', subject: '', job: '', place: '', skill: '', line: '', open: true },
+          stages: [], photo: '', seasons: [], createdAt: FB.fs.serverTimestamp() });
+        await fbLoadBook();
+      }catch(e){}
+    }
+    const b = await FB_API.getBook();
+    boot(b, false);
+    $('fbLogin').hidden = b.isOwner;
+    $('fbLogout').hidden = !b.isOwner;
+    $('fbImport').hidden = !b.isOwner;
+    const nr = $('notReady');
+    if(!nr.hidden && !b.isOwner){
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'minibtn'; btn.style.marginTop = '14px'; btn.textContent = '선생님 로그인';
+      btn.addEventListener('click', fbLogin);
+      nr.querySelector('.px').appendChild(document.createElement('br'));
+      nr.querySelector('.px').appendChild(btn);
+    }
+  }catch(e){
+    console.error(e);
+    const nr = $('notReady'); nr.querySelector('.px').innerHTML = '공략집을 불러오지 못했어요.<br>잠시 뒤 새로고침해 주세요.'; nr.hidden = false;
+  }
+}
 
 function readBoot(){
   try{ const raw = $('boot').textContent.trim(); if(raw && raw.charAt(0) === '{') return JSON.parse(raw); }catch(e){}
@@ -1192,6 +1585,7 @@ const DEMO_API = {
   adminSavePhoto: url => ({photo: url})
 };
 function call(fn, ...args){
+  if(IS_FB) return Promise.resolve().then(() => FB_API[fn](...args)).catch(e => { throw fbErr(e); });
   return new Promise((res, rej) => {
     if(!IS_GAS){ setTimeout(() => { try{ res(DEMO_API[fn](...args)); }catch(e){ rej(e); } }, 300); return; }
     google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
@@ -1224,7 +1618,7 @@ async function refreshBook(){
   try{
     const b = await call('getBook');
     BOOK = Object.assign(b, {isOwner: BOOK.isOwner, url: BOOK.url});
-    if(!IS_GAS) BOOK.photo = DEMO.photo;
+    if(!IS_GAS && !IS_FB) BOOK.photo = DEMO.photo;
     applyStages(BOOK.stages); normalizePosts(); rerenderAll();
   }catch(e){}
 }
@@ -1383,7 +1777,7 @@ function onPhotoFile(e){
 async function savePhoto(url){
   try{
     const r = await call('adminSavePhoto', url);
-    BOOK.photo = r.photo; if(!IS_GAS) DEMO.photo = r.photo;
+    BOOK.photo = r.photo; if(!IS_GAS && !IS_FB) DEMO.photo = r.photo;
     fillInfo(ADMIN ? ADMIN.settings : BOOK.settings);
     renderHome();
     msg('pMsg', url ? '사진을 저장했어요.' : '사진을 지웠어요.', true);
@@ -1488,6 +1882,18 @@ document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click'
 $('wForm').addEventListener('submit', submit);
 $('mineEdit').addEventListener('click', startEdit);
 $('sNames').addEventListener('change', toggleStageNames);
+$('fbLogin').addEventListener('click', () => fbLogin());
+$('fbLogout').addEventListener('click', () => fbLogout());
+$('fbCsv').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  msg('fbMsg', '옮기는 중이에요… 창을 닫지 말아 주세요.', true);
+  try{
+    const r = await call('adminImportCsv', await f.text());
+    msg('fbMsg', '공략 ' + r.count + '개를 옮겼어요.', true);
+    ADMIN = await call('adminList'); optDirty = true; renderAdminList();
+  }catch(err){ msg('fbMsg', errText(err, '옮기지 못했어요.')); }
+});
 $('mineCancel').addEventListener('click', stopEdit);
 $('mineDel').addEventListener('click', deleteMine);
 $('pNext').addEventListener('click', pNext);
@@ -1585,6 +1991,7 @@ function boot(book, demo){
 const fromServer = readBoot();
 if(fromServer) boot(fromServer, false);
 else if(IS_GAS) google.script.run.withSuccessHandler(b => boot(b, false)).withFailureHandler(() => boot({settings:DEMO.settings, posts:[]}, false)).getBook();
+else if(IS_FB) fbStart();
 else boot(DEMO, true);
 }
 </script>
