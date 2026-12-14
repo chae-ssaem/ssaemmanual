@@ -628,6 +628,13 @@ function sTitle(s){
 let curSeason = 'all';
 function view(){ return curSeason === 'all' ? BOOK.posts : BOOK.posts.filter(p => p.season === curSeason); }
 function postsOf(id){ return view().filter(p => p.stage === id); }
+/* 선배 플레이어 수: 학생 한 명이 스테이지마다 글 1개씩 쓰므로, 시즌마다 '글이 가장 많은 스테이지의 글 수'를 셈.
+   닉네임이 같은 다른 학생, 닉네임이 일부 글만 다른 학생도 정확히 셀 수 있음 (실명 없이). 전체 시즌은 시즌별 합 */
+function playerCount(list){
+  const by = {};
+  list.forEach(p => { const k = p.season || 0; (by[k] = by[k] || {})[p.stage] = ((by[k] || {})[p.stage] || 0) + 1; });
+  return Object.values(by).reduce((sum, st) => sum + Math.max(0, ...Object.values(st)), 0);
+}
 function seasonsOf(list){ return Array.from(new Set(list.map(p => p.season).filter(Boolean))).sort((a, b) => b - a); }
 function schoolYear(d){ return d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1; }
 function renderSeasonTabs(boxId, after){
@@ -695,7 +702,7 @@ function renderHome(){
   });
   document.querySelector('.binfo').hidden = !(st.place || st.skill || st.line);
   $('sPosts').textContent = view().length;
-  $('sPlayers').textContent = new Set(view().map(p => p.season + '|' + p.nick)).size;
+  $('sPlayers').textContent = playerCount(view());
   renderSeasonTabs('homeSeasons', () => { renderHome(); requestAnimationFrame(drawPath); });
   $('goWrite').hidden = !st.open;
   $('gearBtn').hidden = !BOOK.isOwner;
